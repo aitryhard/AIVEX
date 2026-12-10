@@ -3,7 +3,7 @@ import type { Message } from "../types";
 
 export function useClearChat({
   messages,
-  setMessages,
+  newChat,
   messageInputRef,
   setClipboardImages,
   setSettingsOpen,
@@ -12,7 +12,7 @@ export function useClearChat({
   isLoading,
 }: {
   messages: Message[];
-  setMessages: Dispatch<SetStateAction<Message[]>>;
+  newChat: () => void;
   messageInputRef: RefObject<HTMLTextAreaElement | null>;
   setClipboardImages: Dispatch<SetStateAction<string[]>>;
   setSettingsOpen: (v: boolean | ((prev: boolean) => boolean)) => void;
@@ -24,7 +24,7 @@ export function useClearChat({
     if (isTyping || isLoading) return;
     if (messages.length === 0) return;
 
-    setMessages([]);
+    newChat();
 
     if (messageInputRef.current) {
       messageInputRef.current.value = "";

@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 
 export function useAppVersion(): string {
-  const [appVersion, setAppVersion] = useState("");
+  const [appVersion, setAppVersion] = useState("2.0.0");
 
   useEffect(() => {
     if (!window.aivexWindow) return;
-    window.aivexWindow.getVersion().then(setAppVersion).catch(() => {});
+    window.aivexWindow
+      .getVersion()
+      .then(setAppVersion)
+      .catch(() => {});
   }, []);
 
   return appVersion;

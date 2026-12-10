@@ -3,68 +3,92 @@ import { ImagePlus, AudioLines, Monitor } from "lucide-react";
 import { useChat } from "../contexts/ChatContext";
 import { useSettings } from "../contexts/SettingsContext";
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
 function FooterInput() {
   const {
-    clipboardImages, setClipboardImages,
-    messageInputRef, imageInputRef,
-    isLoading, isTyping, isRecording,
-    autoClipboard, setAutoClipboard,
-    sendMessage, cancelRequest,
-    startDesktopAudioRecording, stopDesktopAudioRecording,
-    whisperLoading, whisperFailed,
-    isScreenPeeking, startScreenPeek, stopScreenPeek,
+    clipboardImages,
+    setClipboardImages,
+    messageInputRef,
+    imageInputRef,
+    isLoading,
+    isTyping,
+    isRecording,
+    autoClipboard,
+    setAutoClipboard,
+    sendMessage,
+    cancelRequest,
+    startDesktopAudioRecording,
+    stopDesktopAudioRecording,
+    whisperLoading,
+    whisperFailed,
+    isScreenPeeking,
+    startScreenPeek,
+    stopScreenPeek,
   } = useChat();
-  const { uiSettings, currentTier, openSubscriptionAt } = useSettings();
-  const isFree = currentTier === "free";
-  const screenPeekAllowed = currentTier === "premium";
+  const { uiSettings } = useSettings();
+  const isDesktop = Boolean(window.aivexWindow);
+  const screenPeekAvailable = Boolean(window.aivexWindow?.captureScreen);
 
-  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-
-  const handlePaste = useCallback((e: React.ClipboardEvent) => {
-    const items = Array.from(e.clipboardData.items);
-    const imageItems = items.filter((item) =>
-      item.type.startsWith("image/"),
-    );
-    if (imageItems.length === 0) return;
-    e.preventDefault();
-    if (isFree) {
-      openSubscriptionAt("pro");
-      return;
-    }
-    imageItems.forEach((item) => {
-      const file = item.getAsFile();
-      if (!file || file.size > MAX_IMAGE_BYTES) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        setClipboardImages((prev: string[]) => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
-  }, [isFree, setClipboardImages, openSubscriptionAt]);
-
-  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    files.forEach((file) => {
-      if (file.size > MAX_IMAGE_BYTES) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        setClipboardImages((prev: string[]) => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
-    e.target.value = "";
-  }, [setClipboardImages]);
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey && !isLoading && !isTyping) {
+  const handlePaste = useCallback(
+    (e: React.ClipboardEvent) => {
+      const items = Array.from(e.clipboardData.items);
+      const imageItems = items.filter((item) => item.type.startsWith("image/"));
+      if (imageItems.length === 0) return;
       e.preventDefault();
-      sendMessage();
-    }
-  }, [isLoading, isTyping, sendMessage]);
+      imageItems.forEach((item) => {
+        const file = item.getAsFile();
+        if (!file || file.size > MAX_IMAGE_BYTES) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setClipboardImages((prev: string[]) => [
+            ...prev,
+            reader.result as string,
+          ]);
+        };
+        reader.readAsDataURL(file);
+      });
+    },
+    [setClipboardImages],
+  );
 
-  const handleRemoveImage = useCallback((index: number) => {
-    setClipboardImages((prev: string[]) => prev.filter((_: string, i: number) => i !== index));
-  }, [setClipboardImages]);
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
+      files.forEach((file) => {
+        if (file.size > MAX_IMAGE_BYTES) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setClipboardImages((prev: string[]) => [
+            ...prev,
+            reader.result as string,
+          ]);
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = "";
+    },
+    [setClipboardImages],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" && !e.shiftKey && !isLoading && !isTyping) {
+        e.preventDefault();
+        sendMessage();
+      }
+    },
+    [isLoading, isTyping, sendMessage],
+  );
+
+  const handleRemoveImage = useCallback(
+    (index: number) => {
+      setClipboardImages((prev: string[]) =>
+        prev.filter((_: string, i: number) => i !== index),
+      );
+    },
+    [setClipboardImages],
+  );
 
   const handleSendCancel = useCallback(() => {
     if (isLoading) {
@@ -88,48 +112,62 @@ function FooterInput() {
           <div className="mb-3 flex items-center gap-2 flex-wrap">
             {clipboardImages.map((image: string, index: number) => (
               <button
-                  key={index}
-                  onClick={() => window.aivexWindow?.openImage?.(image)}
-                  className="relative w-16 h-16 rounded-2xl overflow-hidden border border-white/10 bg-black/30 hover:border-white/25 transition cursor-pointer"
-                >
-                  <img
-                    src={image}
-                    alt="Clipboard"
-                    className="w-full h-full object-cover"
-                    onError={(e) => console.error("[CLIPBOARD IMG ERROR]", e.nativeEvent, "src starts with:", image?.slice(0, 50))}
-                  />
+                key={index}
+                onClick={() => window.aivexWindow?.openImage?.(image)}
+                className="relative w-16 h-16 rounded-2xl overflow-hidden border border-white/10 bg-black/30 hover:border-white/25 transition cursor-pointer"
+              >
+                <img
+                  src={image}
+                  alt="Clipboard"
+                  className="w-full h-full object-cover"
+                  onError={(e) =>
+                    console.error(
+                      "[CLIPBOARD IMG ERROR]",
+                      e.nativeEvent,
+                      "src starts with:",
+                      image?.slice(0, 50),
+                    )
+                  }
+                />
 
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/40 transition">
-                    <svg className="w-5 h-5 text-white/0 hover:text-white/80 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
-                  </div>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveImage(index);
-                    }}
-                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white/70 hover:text-white text-xs flex items-center justify-center z-10"
+                <div className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/40 transition">
+                  <svg
+                    className="w-5 h-5 text-white/0 hover:text-white/80 transition"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
                   >
-                    ×
-                  </button>
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                </div>
+
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemoveImage(index);
+                  }}
+                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white/70 hover:text-white text-xs flex items-center justify-center z-10"
+                >
+                  ×
                 </button>
+              </button>
             ))}
           </div>
         )}
 
-          <textarea
-            ref={messageInputRef}
-            onPaste={handlePaste}
-            onKeyDown={handleKeyDown}
-            placeholder="Спросите Aivex"
-            rows={3}
-            disabled={isLoading || isTyping}
-            className="w-full resize-none bg-transparent outline-none text-sm placeholder:text-white/30 disabled:opacity-40 disabled:cursor-not-allowed"
-          />
+        <textarea
+          data-testid="chat-input"
+          ref={messageInputRef}
+          onPaste={handlePaste}
+          onKeyDown={handleKeyDown}
+          placeholder="Спросите Aivex"
+          rows={3}
+          disabled={isLoading || isTyping}
+          className="w-full resize-none bg-transparent outline-none text-sm placeholder:text-white/30 disabled:opacity-40 disabled:cursor-not-allowed"
+        />
 
         <input
           ref={imageInputRef}
@@ -144,38 +182,38 @@ function FooterInput() {
           <div className="flex items-center gap-3">
             <button
               disabled={isLoading || isTyping}
-              onClick={() => isFree ? openSubscriptionAt("pro") : imageInputRef.current?.click()}
+              onClick={() => imageInputRef.current?.click()}
               className="w-8 h-8 rounded-xl flex items-center justify-center bg-white/10 border border-white/10 text-white/60 hover:text-white hover:bg-white/15 transition disabled:opacity-30 disabled:hover:bg-white/10 disabled:hover:text-white/60"
-              title={isFree ? "Изображения" : "Прикрепить изображение"}
+              title="Прикрепить изображение"
             >
               <ImagePlus size={15} />
             </button>
 
             <button
-              disabled={(isLoading || isTyping) && !isRecording}
+              disabled={((isLoading || isTyping) && !isRecording) || !isDesktop}
               onClick={
                 isRecording
                   ? stopDesktopAudioRecording
-                  : isFree
-                    ? () => openSubscriptionAt("pro")
-                    : whisperFailed || whisperLoading ? undefined : startDesktopAudioRecording
+                  : whisperFailed || whisperLoading || !isDesktop
+                    ? undefined
+                    : startDesktopAudioRecording
               }
               className={
                 isRecording
                   ? "w-8 h-8 rounded-xl flex items-center justify-center bg-red-500/80 border border-red-400/30 text-white hover:bg-red-500 transition"
-                  : whisperFailed
+                  : whisperFailed || !isDesktop
                     ? "w-8 h-8 rounded-xl flex items-center justify-center bg-white/5 border border-white/5 text-white/20"
-                    : whisperLoading || isLoading || isTyping || isFree
+                    : whisperLoading || isLoading || isTyping
                       ? "w-8 h-8 rounded-xl flex items-center justify-center bg-white/5 border border-white/5 text-white/30"
                       : "w-8 h-8 rounded-xl flex items-center justify-center bg-white/10 border border-white/10 text-white/60 hover:text-white hover:bg-white/15 transition"
               }
               title={
                 isRecording
                   ? "Остановить запись"
-                  : isFree
-                    ? "Аудиозапись — откройте подписку Pro"
+                  : !isDesktop
+                    ? "Аудиозапись доступна в desktop-версии"
                     : whisperFailed
-                      ? "Модель распознавания не загружена"
+                      ? "Модель распознавания не загружена в этой сборке"
                       : whisperLoading
                         ? "Загрузка модели распознавания..."
                         : "Записать аудио рабочего стола"
@@ -185,20 +223,27 @@ function FooterInput() {
             </button>
 
             <button
-              onClick={isScreenPeeking ? stopScreenPeek : screenPeekAllowed && !isLoading && !isTyping ? startScreenPeek : screenPeekAllowed ? undefined : () => openSubscriptionAt("premium")}
+              disabled={!screenPeekAvailable && !isScreenPeeking}
+              onClick={
+                isScreenPeeking
+                  ? stopScreenPeek
+                  : screenPeekAvailable && !isLoading && !isTyping
+                    ? startScreenPeek
+                    : undefined
+              }
               className={
                 isScreenPeeking
                   ? "w-8 h-8 rounded-xl flex items-center justify-center bg-emerald-500/80 border border-emerald-400/30 text-white hover:bg-emerald-500 transition"
-                  : isFree
-                    ? "w-8 h-8 rounded-xl flex items-center justify-center bg-white/5 border border-white/5 text-white/30"
-                    : "w-8 h-8 rounded-xl flex items-center justify-center bg-white/10 border border-white/10 text-white/60 hover:text-white hover:bg-white/15 transition"
+                  : screenPeekAvailable
+                    ? "w-8 h-8 rounded-xl flex items-center justify-center bg-white/10 border border-white/10 text-white/60 hover:text-white hover:bg-white/15 transition"
+                    : "w-8 h-8 rounded-xl flex items-center justify-center bg-white/5 border border-white/5 text-white/20"
               }
               title={
                 isScreenPeeking
                   ? "Остановить показ экрана"
-                  : screenPeekAllowed
+                  : screenPeekAvailable
                     ? "Показать экран AI"
-                    : "Screen Peek — откройте подписку Premium"
+                    : "Screen Peek доступен в desktop-версии"
               }
             >
               <Monitor size={15} />
@@ -218,21 +263,21 @@ function FooterInput() {
           </div>
 
           <div className="flex flex-col items-end gap-0.5">
-
-          <button
-            disabled={isTyping}
-            onClick={handleSendCancel}
-            className={
-              isLoading
-                ? "px-5 py-2 rounded-2xl bg-red-500/80 text-white text-sm font-medium hover:bg-red-500 transition"
-                : isTyping
-                  ? "px-5 py-2 rounded-2xl bg-white/10 text-white/25 text-sm font-medium cursor-not-allowed"
-                  : "px-5 py-2 rounded-2xl bg-white text-black text-sm font-medium hover:bg-white/90 transition"
-            }
-          >
-            {isLoading ? "Отменить" : "Отправить"}
-          </button>
-        </div>
+            <button
+              data-testid="chat-send"
+              disabled={isTyping}
+              onClick={handleSendCancel}
+              className={
+                isLoading
+                  ? "px-5 py-2 rounded-2xl bg-red-500/80 text-white text-sm font-medium hover:bg-red-500 transition"
+                  : isTyping
+                    ? "px-5 py-2 rounded-2xl bg-white/10 text-white/25 text-sm font-medium cursor-not-allowed"
+                    : "px-5 py-2 rounded-2xl bg-white text-black text-sm font-medium hover:bg-white/90 transition"
+              }
+            >
+              {isLoading ? "Отменить" : "Отправить"}
+            </button>
+          </div>
         </div>
       </div>
     </footer>

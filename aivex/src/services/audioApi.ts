@@ -1,5 +1,5 @@
-import { API_URL } from "./config";
 import { ENDPOINTS } from "./endpoints";
+import { apiFetch } from "./api";
 import type { ChatResponse } from "../types";
 
 export async function transcribeAudio(blob: Blob): Promise<ChatResponse> {
@@ -10,7 +10,7 @@ export async function transcribeAudio(blob: Blob): Promise<ChatResponse> {
   const timer = setTimeout(() => controller.abort(), 120000);
 
   try {
-    const response = await fetch(`${API_URL}${ENDPOINTS.TRANSCRIBE_AUDIO}`, {
+    const response = await apiFetch(ENDPOINTS.TRANSCRIBE_AUDIO, {
       method: "POST",
       body: formData,
       signal: controller.signal,

@@ -3,12 +3,14 @@ import type { ChatContextValue } from "../types";
 
 const ChatContext = createContext<ChatContextValue | null>(null);
 
-export function ChatProvider({ children, value }: { children: ReactNode; value: ChatContextValue }) {
-  return (
-    <ChatContext.Provider value={value}>
-      {children}
-    </ChatContext.Provider>
-  );
+export function ChatProvider({
+  children,
+  value,
+}: {
+  children: ReactNode;
+  value: ChatContextValue;
+}) {
+  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

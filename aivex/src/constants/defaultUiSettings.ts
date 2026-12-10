@@ -1,4 +1,4 @@
-import type { UiSettings } from "../types"
+import type { UiSettings } from "../types";
 
 export const DEFAULT_UI_SETTINGS: UiSettings = {
   opacity: 50,

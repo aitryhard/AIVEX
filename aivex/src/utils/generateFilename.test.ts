@@ -35,7 +35,9 @@ describe("generateFilename", () => {
   });
 
   it("takes first meaningful line", () => {
-    const result = generateFilename("ab\n\nThis is a longer meaningful line here yes");
+    const result = generateFilename(
+      "ab\n\nThis is a longer meaningful line here yes",
+    );
     expect(result).toContain("This is a longer meaningful line");
   });
 });

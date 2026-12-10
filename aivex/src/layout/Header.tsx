@@ -6,7 +6,8 @@ import {
   SlidersHorizontal,
   Pencil,
   Trash2,
-  CreditCard,
+  Sparkles,
+  History,
 } from "lucide-react";
 
 import { useEffect, useState, useCallback } from "react";
@@ -17,16 +18,24 @@ import { useChat } from "../contexts/ChatContext";
 import { useSettings } from "../contexts/SettingsContext";
 import { useProfile } from "../contexts/ProfileContext";
 
-const FREE_PROFILES = ["Quick", "Detailed"];
-
 function Header({ backendOnline }: { backendOnline: boolean }) {
   const { clearChat, isTyping, isLoading } = useChat();
-  const { panelAccentStyle, setSettingsOpen, setThemeCreatorOpen, setSubscriptionOpen, subscriptionOpen, openSubscriptionAt, currentTier } = useSettings();
+  const {
+    panelAccentStyle,
+    setSettingsOpen,
+    setThemeCreatorOpen,
+    aiSettings,
+    aiLoading,
+    historyOpen,
+    setHistoryOpen,
+  } = useSettings();
 
   const {
-    profile, setProfile,
+    profile,
+    setProfile,
     customProfiles,
-    profileMenu, setProfileMenu,
+    profileMenu,
+    setProfileMenu,
     profileRef,
     deleteCustomProfile,
     startEditProfile,
@@ -46,20 +55,17 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
     window.aivexWindow?.setAlwaysOnTop(next);
   }
 
-  const handleProfileClick = useCallback((name: string) => {
-    if (currentTier === "free" && !FREE_PROFILES.includes(name)) {
+  const handleProfileClick = useCallback(
+    (name: string) => {
+      setProfile(name);
       setProfileMenu(false);
-      openSubscriptionAt("pro");
-      return;
-    }
-    setProfile(name);
-    setProfileMenu(false);
-  }, [currentTier, setProfile, setProfileMenu, openSubscriptionAt]);
+    },
+    [setProfile, setProfileMenu],
+  );
 
   return (
     <>
-      <div
-        className="h-8 flex items-center justify-between px-4 pt-[2px] pb-[2px] border-b border-white/10 bg-black/30 backdrop-blur-2xl transition-[border-color] duration-300 draggable">
+      <div className="h-8 flex items-center justify-between px-4 pt-[2px] pb-[2px] border-b border-white/10 bg-black/30 backdrop-blur-2xl transition-[border-color] duration-300 draggable">
         <div className="flex items-center no-drag">
           <button
             onClick={togglePin}
@@ -96,10 +102,10 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
       <header
         onMouseDown={() => {
           setSettingsOpen(false);
-          setSubscriptionOpen(false);
           setProfileMenu(false);
           setProfileCreatorOpen(false);
           setThemeCreatorOpen(false);
+          setHistoryOpen(false);
         }}
         className="p-5 border-b border-white/10 flex items-center justify-between transition-[border-color] duration-300"
       >
@@ -110,11 +116,19 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
 
           <div
             className={
-              backendOnline
-                ? "ml-3 mt-[2px] w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(74,222,128,0.9)]"
-                : "ml-3 mt-[2px] w-2.5 h-2.5 rounded-full bg-red-400 shadow-[0_0_10px_rgba(248,113,113,0.9)]"
+              !window.aivexWindow
+                ? "ml-3 mt-[2px] w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.8)]"
+                : backendOnline
+                  ? "ml-3 mt-[2px] w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(74,222,128,0.9)]"
+                  : "ml-3 mt-[2px] w-2.5 h-2.5 rounded-full bg-red-400 shadow-[0_0_10px_rgba(248,113,113,0.9)]"
             }
-            title={backendOnline ? "Бэкенд подключён" : "Бэкенд отключён"}
+            title={
+              !window.aivexWindow
+                ? "Веб-демо: без локального бэкенда"
+                : backendOnline
+                  ? "Бэкенд подключён"
+                  : "Бэкенд отключён"
+            }
           />
         </div>
 
@@ -122,31 +136,64 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
           <button
             onMouseDown={(e) => {
               e.stopPropagation();
+              setSettingsOpen(true);
+              setProfileMenu(false);
+              setProfileCreatorOpen(false);
+              setThemeCreatorOpen(false);
+              setHistoryOpen(false);
+            }}
+            className={`no-drag px-3 h-9 rounded-2xl border transition backdrop-blur-xl flex items-center gap-1.5 ${
+              aiSettings.mode === "live"
+                ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/25"
+                : "bg-amber-500/15 border-amber-400/30 text-amber-200 hover:bg-amber-500/25"
+            }`}
+            title={
+              aiSettings.mode === "live"
+                ? `Live: ${aiSettings.model}`
+                : "Демо-режим: подключите ключ OpenRouter в настройках"
+            }
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                aiSettings.mode === "live" ? "bg-emerald-300" : "bg-amber-300"
+              } ${aiLoading ? "animate-pulse" : ""}`}
+            />
+            <span className="text-[10px] font-medium uppercase tracking-wider">
+              {aiSettings.mode === "live" ? "Live" : "Demo"}
+            </span>
+            <Sparkles size={12} strokeWidth={2} />
+          </button>
+
+          <button
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              setHistoryOpen(!historyOpen);
               setSettingsOpen(false);
               setProfileMenu(false);
               setProfileCreatorOpen(false);
               setThemeCreatorOpen(false);
-              if (subscriptionOpen) {
-                setSubscriptionOpen(false);
-              } else {
-                openSubscriptionAt(null);
-              }
             }}
-            className="no-drag w-9 h-9 rounded-2xl bg-white/10 border border-white/10 text-white/80 hover:bg-white/15 hover:text-white transition backdrop-blur-xl flex items-center justify-center"
-            title="Подписка"
+            data-testid="history-button"
+            title="История чатов"
+            className={`no-drag w-9 h-9 rounded-2xl border transition backdrop-blur-xl flex items-center justify-center ${
+              historyOpen
+                ? "bg-white/15 border-white/20 text-white"
+                : "bg-white/10 border-white/10 text-white/80 hover:bg-white/15 hover:text-white"
+            }`}
           >
-            <CreditCard strokeWidth={1.8} size={15} />
+            <History strokeWidth={1.8} size={15} />
           </button>
 
           <button
             onMouseDown={(e) => {
               e.stopPropagation();
               setSettingsOpen((prev: boolean) => !prev);
+              setHistoryOpen(false);
               setProfileMenu(false);
               setProfileCreatorOpen(false);
               setThemeCreatorOpen(false);
-              setSubscriptionOpen(false);
             }}
+            data-testid="settings-button"
             title="Настройки"
             className="no-drag w-9 h-9 rounded-2xl bg-white/10 border border-white/10 text-white/80 hover:bg-white/15 hover:text-white transition backdrop-blur-xl flex items-center justify-center"
           >
@@ -154,8 +201,14 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
           </button>
 
           <button
-            onMouseDown={() => setSubscriptionOpen(false)}
-            onClick={isTyping || isLoading ? undefined : clearChat}
+            onClick={
+              isTyping || isLoading
+                ? undefined
+                : () => {
+                    setHistoryOpen(false);
+                    clearChat();
+                  }
+            }
             title="Очистить чат"
             className={`no-drag w-9 h-9 rounded-2xl border transition backdrop-blur-xl flex items-center justify-center ${
               isTyping || isLoading
@@ -172,12 +225,12 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                 e.stopPropagation();
                 setProfileMenu((prev: boolean) => !prev);
                 setSettingsOpen(false);
-                setSubscriptionOpen(false);
+                setHistoryOpen(false);
                 setProfileCreatorOpen(false);
                 setThemeCreatorOpen(false);
-            }}
-            title="Профиль"
-            className="px-4 py-2 rounded-2xl bg-white/10 border border-white/10 text-xs text-white/80 hover:bg-white/15 transition backdrop-blur-xl"
+              }}
+              title="Профиль"
+              className="px-4 py-2 rounded-2xl bg-white/10 border border-white/10 text-xs text-white/80 hover:bg-white/15 transition backdrop-blur-xl"
             >
               {profile}
             </button>
@@ -200,7 +253,6 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                       desc: "Пользовательский профиль" as string | undefined,
                     })),
                   ].map((item) => {
-                    const locked = currentTier === "free" && !FREE_PROFILES.includes(item.name);
                     return (
                       <div key={item.name} className="relative w-full">
                         <button
@@ -208,9 +260,7 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                           className={
                             profile === item.name
                               ? "w-full px-4 py-3 pr-12 text-left bg-white/[0.06] text-white"
-                              : locked
-                                ? "w-full px-4 py-3 pr-12 text-left text-white/20 cursor-not-allowed"
-                                : "w-full px-4 py-3 pr-12 text-left text-white/60 hover:bg-white/[0.03] hover:text-white/80 transition"
+                              : "w-full px-4 py-3 pr-12 text-left text-white/60 hover:bg-white/[0.03] hover:text-white/80 transition"
                           }
                         >
                           <div>
@@ -230,9 +280,7 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                           </div>
                         </button>
 
-                        {customProfiles.some(
-                          (p) => p.name === item.name,
-                        ) && (
+                        {customProfiles.some((p) => p.name === item.name) && (
                           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5">
                             <button
                               onMouseDown={(e) => e.stopPropagation()}
@@ -240,7 +288,9 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                                 e.stopPropagation();
                                 e.preventDefault();
                                 setProfileMenu(false);
-                                const found = customProfiles.find((p) => p.name === item.name);
+                                const found = customProfiles.find(
+                                  (p) => p.name === item.name,
+                                );
                                 if (found) startEditProfile(found);
                               }}
                               className="w-5 h-5 rounded-full text-white/10 hover:text-white/40 hover:bg-white/[0.06] transition flex items-center justify-center"
@@ -264,17 +314,15 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                     );
                   })}
 
-                  {currentTier === "premium" && (
-                    <button
-                      onClick={() => {
-                        setProfileMenu(false);
-                        setProfileCreatorOpen(true);
-                      }}
-                      className="w-full px-4 py-3 pr-4 text-left text-sm text-white/50 hover:bg-white/[0.03] hover:text-white/70 transition border-t border-white/[0.06]"
-                    >
-                      + Создать профиль
-                    </button>
-                  )}
+                  <button
+                    onClick={() => {
+                      setProfileMenu(false);
+                      setProfileCreatorOpen(true);
+                    }}
+                    className="w-full px-4 py-3 pr-4 text-left text-sm text-white/50 hover:bg-white/[0.03] hover:text-white/70 transition border-t border-white/[0.06]"
+                  >
+                    + Создать профиль
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>

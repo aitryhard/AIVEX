@@ -1,40 +1,82 @@
+import importlib.util
+import logging
 import os
 import tempfile
+import threading
+
+logger = logging.getLogger("aivex")
 
 model = None
 model_loading = False
 model_loaded = False
+model_failed = False
+
+_lock = threading.Lock()
 
 
-def preload_whisper():
-    global model, model_loading, model_loaded
+def is_installed() -> bool:
+    return importlib.util.find_spec("whisper") is not None
 
-    model_loading = True
+
+def _load_model() -> None:
+    global model, model_loading, model_loaded, model_failed
+
+    with _lock:
+        if model_loading or model_loaded:
+            return
+        model_loading = True
+        model_failed = False
 
     try:
+        import config
+
+        config.ensure_ffmpeg()
+
         import whisper
-        model = whisper.load_model("base")
+
+        loaded = whisper.load_model("base")
+        model = loaded
         model_loaded = True
-    except Exception:
-        model_loaded = False
-        import threading
-        threading.Timer(30.0, preload_whisper).start()
+    except Exception as exc:
+        logger.exception("Whisper load failed: %s", exc)
+        model_failed = True
     finally:
         model_loading = False
 
 
-async def transcribe_audio(file):
-    from fastapi import UploadFile
+def start_loading() -> None:
+    if model_loaded or model_loading:
+        return
+    if not is_installed():
+        global model_failed
+        model_failed = True
+        return
+    threading.Thread(target=_load_model, daemon=True).start()
 
+
+def preload_whisper() -> None:
+    if os.getenv("AIVEX_PRELOAD_WHISPER", "0") == "1":
+        start_loading()
+
+
+async def transcribe_audio(file):
     global model
 
     if model is None:
+        start_loading()
+        if model_failed:
+            return {
+                "text": "Распознавание аудио недоступно в этой сборке: компонент Whisper не установлен.",
+                "error": "whisper_unavailable",
+            }
         return {
-            "text": "Модель распознавания ещё загружается, попробуйте через несколько секунд."
+            "text": "Модель распознавания загружается, попробуйте через несколько секунд.",
+            "loading": True,
         }
 
+    temp_path = None
     try:
-        suffix = os.path.splitext(file.filename)[1] or ".webm"
+        suffix = os.path.splitext(file.filename or "")[1] or ".webm"
 
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
             temp.write(await file.read())
@@ -53,13 +95,18 @@ async def transcribe_audio(file):
 
         return {"text": result["text"]}
 
-    except Exception as e:
-        return {"text": f"Ошибка распознавания: {str(e)}"}
+    except Exception as exc:
+        return {"text": f"Ошибка распознавания: {exc}", "error": "transcription_failed"}
 
     finally:
-        if "temp_path" in locals() and os.path.exists(temp_path):
+        if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
 
 
 def get_whisper_status():
-    return {"loaded": model_loaded, "loading": model_loading}
+    return {
+        "available": is_installed(),
+        "loaded": model_loaded,
+        "loading": model_loading,
+        "failed": model_failed,
+    }

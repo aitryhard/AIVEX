@@ -11,6 +11,11 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 300,
   },
+  server: {
+    watch: {
+      ignored: ["**/src-tauri/**", "**/backend/**"],
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

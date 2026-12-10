@@ -5,10 +5,13 @@ import { useSettings } from "../contexts/SettingsContext";
 
 function ProfileCreatorPanel() {
   const {
-    profileCreatorOpen, setProfileCreatorOpen,
-    newProfile, setNewProfile,
+    profileCreatorOpen,
+    newProfile,
+    setNewProfile,
     customProfiles,
-    createCustomProfile, updateCustomProfile, closeProfileCreator,
+    createCustomProfile,
+    updateCustomProfile,
+    closeProfileCreator,
     editingProfile,
   } = useProfile();
   const { panelAccentStyle } = useSettings();
@@ -46,7 +49,9 @@ function ProfileCreatorPanel() {
           style={panelAccentStyle}
         >
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-sm font-medium text-white/70 tracking-wide">{isEdit ? "Редактировать" : "Создать профиль"}</h2>
+            <h2 className="text-sm font-medium text-white/70 tracking-wide">
+              {isEdit ? "Редактировать" : "Создать профиль"}
+            </h2>
             <button
               onClick={closeProfileCreator}
               className="w-6 h-6 rounded-xl flex items-center justify-center text-white/20 hover:text-white hover:bg-white/[0.06] transition"
@@ -74,7 +79,12 @@ function ProfileCreatorPanel() {
 
           <div className="mt-4 flex gap-2">
             <button
-              onClick={() => setNewProfile((prev: typeof newProfile) => ({ ...prev, prompt: "" }))}
+              onClick={() =>
+                setNewProfile((prev: typeof newProfile) => ({
+                  ...prev,
+                  prompt: "",
+                }))
+              }
               className={`flex-1 py-2 rounded-xl text-xs font-medium transition ${
                 useCustomPrompt
                   ? "border border-white/[0.06] bg-white/[0.015] text-white/40 hover:text-white/60"
@@ -84,7 +94,12 @@ function ProfileCreatorPanel() {
               Конструктор
             </button>
             <button
-              onClick={() => setNewProfile((prev: typeof newProfile) => ({ ...prev, prompt: prev.prompt || "Ты — полезный AI-ассистент Aivex." }))}
+              onClick={() =>
+                setNewProfile((prev: typeof newProfile) => ({
+                  ...prev,
+                  prompt: prev.prompt || "Ты — полезный AI-ассистент Aivex.",
+                }))
+              }
               className={`flex-1 py-2 rounded-xl text-xs font-medium transition ${
                 useCustomPrompt
                   ? "bg-white text-black"
@@ -142,7 +157,9 @@ function ProfileCreatorPanel() {
               </div>
 
               <div>
-                <div className="text-xs text-white/40 mb-2">Глубина анализа</div>
+                <div className="text-xs text-white/40 mb-2">
+                  Глубина анализа
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     ["fast", "Быстро"],
