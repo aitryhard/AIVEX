@@ -5,26 +5,9 @@ import { getTime } from "../utils/getTime";
 import { buildCustomPrompt } from "../utils/buildCustomPrompt";
 import { generateFilename } from "../utils/generateFilename";
 import { generateId } from "../utils/generateId";
-import { sendChatRequest } from "../services/chatapi";
-import type { Message, Profile, DailyCount } from "../types";
-
-function getDailyCount(): DailyCount {
-  const today = new Date().toISOString().slice(0, 10);
-  const raw = localStorage.getItem("aivex_daily_count");
-  if (!raw) return { date: today, count: 0 };
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed.date !== today) return { date: today, count: 0 };
-    return parsed;
-  } catch {
-    return { date: today, count: 0 };
-  }
-}
-
-function setDailyCount(count: number) {
-  const today = new Date().toISOString().slice(0, 10);
-  localStorage.setItem("aivex_daily_count", JSON.stringify({ date: today, count }));
-}
+import { ChatApiError, sendChatStream } from "../services/chatapi";
+import { getCachedAiSettings } from "../services/aiSettings";
+import type { Message, Profile } from "../types";
 
 function buildHistory(messages: Message[]) {
   return messages
@@ -34,8 +17,6 @@ function buildHistory(messages: Message[]) {
       content: msg.text,
     }));
 }
-
-const DAILY_FREE_LIMIT = 50;
 
 export function useChatActions({
   isLoading,
@@ -49,7 +30,6 @@ export function useChatActions({
   setClipboardImages,
   customProfiles,
   profile,
-  currentTier,
 }: {
   isLoading: boolean;
   isTyping: boolean;
@@ -62,7 +42,6 @@ export function useChatActions({
   setClipboardImages: Dispatch<SetStateAction<string[]>>;
   customProfiles: Profile[];
   profile: string;
-  currentTier: string;
 }) {
   const abortControllerRef = useRef<AbortController | null>(null);
   const sendInProgressRef = useRef(false);
@@ -103,28 +82,6 @@ export function useChatActions({
     if (isLoading || isTyping || sendInProgressRef.current) return;
     sendInProgressRef.current = true;
 
-    if (currentTier === "free") {
-      const daily = getDailyCount();
-      if (daily.count >= DAILY_FREE_LIMIT) {
-        const resetTime = new Date();
-        resetTime.setDate(resetTime.getDate() + 1);
-        resetTime.setHours(0, 0, 0, 0);
-        const resetStr = resetTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: generateId(),
-            role: "ai",
-            text: `Достигнут лимит ${DAILY_FREE_LIMIT} сообщений в день. Тариф заработает завтра в ${resetStr}.`,
-            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            profile: "System",
-          },
-        ]);
-        sendInProgressRef.current = false;
-        return;
-      }
-    }
-
     const userMessage = messageInputRef.current?.value.trim() || "";
 
     if (!userMessage && clipboardImages.length === 0) {
@@ -157,9 +114,47 @@ export function useChatActions({
 
     setClipboardImages([]);
 
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) {
+      sendInProgressRef.current = false;
+      return;
+    }
 
     setIsLoading(true);
+
+    const aiMessageId = generateId();
+    let fullText = "";
+    let created = false;
+    let demo = false;
+
+    const renderPartial = (text: string) => {
+      fullText = text;
+
+      if (!created) {
+        created = true;
+        setIsLoading(false);
+        setIsTyping(true);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: aiMessageId,
+            role: "ai",
+            text: fullText,
+            time: getTime(),
+            profile,
+            demo,
+          },
+        ]);
+        return;
+      }
+
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.id === aiMessageId
+            ? { ...message, text: fullText, demo }
+            : message,
+        ),
+      );
+    };
 
     try {
       const safeCustomProfiles = Array.isArray(customProfiles)
@@ -170,63 +165,52 @@ export function useChatActions({
         (item) => item.name === profile,
       );
 
-      const data = await sendChatRequest({
+      const data = await sendChatStream({
         text: userMessage,
         profile,
         images: clipboardImages,
-        currentTier,
+        model: getCachedAiSettings().model,
         customPrompt: activeCustomProfile
           ? buildCustomPrompt(activeCustomProfile)
           : null,
         history: buildHistory(messages),
         signal: controller.signal,
+        onMeta: (meta) => {
+          demo = meta.demo;
+        },
+        onDelta: (delta) => {
+          renderPartial(fullText + delta);
+        },
       });
 
-      if (currentTier === "free") {
-        const daily = getDailyCount();
-        setDailyCount(Math.min(daily.count + 1, DAILY_FREE_LIMIT));
+      if (!created) {
+        renderPartial(data.response);
       }
 
-      if (data.response.length > MAX_CHAT_RESPONSE_LENGTH) {
-        const fileName = generateFilename(data.response);
-        const saveResult = await window.aivexWindow?.saveTextFile(data.response, fileName);
+      if (fullText.length > MAX_CHAT_RESPONSE_LENGTH) {
+        const fileName = generateFilename(fullText);
+        const saveResult = await window.aivexWindow?.saveTextFile(
+          fullText,
+          fileName,
+        );
 
-        setIsLoading(false);
-        setIsTyping(false);
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: generateId(),
-            role: "ai",
-            file: saveResult?.saved
-              ? { path: saveResult.path!, name: fileName + ".txt" }
-              : null,
-            text: saveResult?.saved
-              ? ""
-              : "Ответ получился слишком большим, но файл не был сохранён.",
-            time: getTime(),
-          },
-        ]);
-
-        setClipboardImages([]);
-        return;
+        setMessages((prev) =>
+          prev.map((message) =>
+            message.id === aiMessageId
+              ? {
+                  ...message,
+                  text: saveResult?.saved
+                    ? ""
+                    : "Ответ получился слишком большим, но файл не был сохранён.",
+                  file: saveResult?.saved
+                    ? { path: saveResult.path!, name: fileName + ".txt" }
+                    : null,
+                  demo,
+                }
+              : message,
+          ),
+        );
       }
-
-      setIsLoading(false);
-      setIsTyping(true);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: generateId(),
-          role: "ai",
-          text: data.response,
-          time: getTime(),
-          profile: profile,
-          animate: true,
-        },
-      ]);
 
       setClipboardImages([]);
     } catch (error) {
@@ -234,18 +218,11 @@ export function useChatActions({
         return;
       }
 
-      if ((error as Error).message?.includes("Слишком много запросов") || (error as Error).message?.includes("too_many_requests")) {
-        setDailyCount(DAILY_FREE_LIMIT);
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: generateId(),
-            role: "ai",
-            text: `Достигнут лимит ${DAILY_FREE_LIMIT} сообщений в день. Тариф заработает завтра.`,
-            time: getTime(),
-          },
-        ]);
-        return;
+      const partial =
+        error instanceof ChatApiError ? (error as ChatApiError).partial : "";
+
+      if (partial) {
+        renderPartial(partial);
       }
 
       console.error("Chat error:", error);
@@ -261,6 +238,7 @@ export function useChatActions({
       ]);
     } finally {
       setIsLoading(false);
+      setIsTyping(false);
       abortControllerRef.current = null;
       sendInProgressRef.current = false;
     }
@@ -273,7 +251,5 @@ export function useChatActions({
     copyCode,
     sendMessage,
     cancelRequest,
-    freeMessagesLeft: DAILY_FREE_LIMIT - getDailyCount().count,
-    freeMessagesLimit: DAILY_FREE_LIMIT,
   };
 }

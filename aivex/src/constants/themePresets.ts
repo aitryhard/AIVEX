@@ -1,4 +1,4 @@
-import type { ThemePreset } from "../types"
+import type { ThemePreset } from "../types";
 
 export const THEME_PRESETS: ThemePreset[] = [
   {

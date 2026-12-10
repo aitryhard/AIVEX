@@ -3,7 +3,13 @@ import type { SettingsContextValue } from "../types";
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
-export function SettingsProvider({ children, value }: { children: ReactNode; value: SettingsContextValue }) {
+export function SettingsProvider({
+  children,
+  value,
+}: {
+  children: ReactNode;
+  value: SettingsContextValue;
+}) {
   return (
     <SettingsContext.Provider value={value}>
       {children}

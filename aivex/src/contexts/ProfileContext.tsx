@@ -3,11 +3,15 @@ import type { ProfileContextValue } from "../types";
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 
-export function ProfileProvider({ children, value }: { children: ReactNode; value: ProfileContextValue }) {
+export function ProfileProvider({
+  children,
+  value,
+}: {
+  children: ReactNode;
+  value: ProfileContextValue;
+}) {
   return (
-    <ProfileContext.Provider value={value}>
-      {children}
-    </ProfileContext.Provider>
+    <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>
   );
 }
 

@@ -1,7 +1,12 @@
+use std::net::TcpListener;
 use std::process::{Child, Command};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, AtomicU32, AtomicU16, Ordering};
-use tauri::{self, Manager, State};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{self, Emitter, Manager, State};
+use tauri_plugin_autostart::ManagerExt as AutostartExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use std::sync::LazyLock;
 
 use base64::Engine;
@@ -23,30 +28,81 @@ struct AudioState {
 }
 
 struct BackendProcess(Mutex<Option<Child>>);
+struct BackendPort(Mutex<u16>);
 
-fn get_backend_path() -> String {
+fn find_free_port() -> u16 {
+    for port in 8000..8020 {
+        if let Ok(listener) = TcpListener::bind(("127.0.0.1", port)) {
+            return listener.local_addr().map(|addr| addr.port()).unwrap_or(port);
+        }
+    }
+    TcpListener::bind(("127.0.0.1", 0))
+        .ok()
+        .and_then(|listener| listener.local_addr().ok())
+        .map(|addr| addr.port())
+        .unwrap_or(8000)
+}
+
+fn get_backend_path(app: &tauri::AppHandle) -> std::path::PathBuf {
     if cfg!(debug_assertions) {
-        "../backend/main.py".into()
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../backend/main.py")
     } else {
-        "resources/backend/aivex-backend.exe".into()
+        app.path()
+            .resource_dir()
+            .unwrap_or_default()
+            .join("backend")
+            .join("aivex-backend.exe")
     }
 }
 
-fn start_backend(backend: &State<BackendProcess>) {
+fn start_backend(app: &tauri::AppHandle, backend: &State<BackendProcess>, port_state: &State<BackendPort>) {
     let mut guard = backend.0.lock().unwrap();
     if guard.is_some() { return; }
-    let path = get_backend_path();
-    let proc = if cfg!(debug_assertions) {
-        Command::new("python").arg(&path).spawn().ok()
+
+    let stored_port = *port_state.0.lock().unwrap();
+    let port = if stored_port != 0 { stored_port } else { find_free_port() };
+    *port_state.0.lock().unwrap() = port;
+
+    let path = get_backend_path(app);
+    let mut command = if cfg!(debug_assertions) {
+        let venv_python = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../backend/.venv/Scripts/python.exe");
+        let python = if venv_python.exists() {
+            venv_python
+        } else {
+            std::path::PathBuf::from("python")
+        };
+        let mut cmd = Command::new(python);
+        cmd.arg(&path);
+        cmd
     } else {
-        Command::new(&path).spawn().ok()
+        Command::new(&path)
     };
-    *guard = proc;
+    if !cfg!(debug_assertions) {
+        if let Some(dir) = path.parent() {
+            command.current_dir(dir);
+        }
+    }
+    command.env("AIVEX_PORT", port.to_string());
+    *guard = command.spawn().ok();
 }
 
 fn stop_backend(backend: &State<BackendProcess>) {
     let mut guard = backend.0.lock().unwrap();
-    if let Some(ref mut child) = *guard { let _ = child.kill(); }
+    if let Some(ref mut child) = *guard {
+        // PyInstaller one-file builds run as a parent/child pair, so killing
+        // only the direct child leaves the real backend listening on :8000.
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            let _ = Command::new("taskkill")
+                .args(["/PID", &child.id().to_string(), "/T", "/F"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .status();
+        }
+        let _ = child.kill();
+    }
     *guard = None;
 }
 
@@ -65,17 +121,43 @@ fn get_screen_size() -> serde_json::Value {
     else { serde_json::json!({"width":1920,"height":1080}) }
 }
 
-#[tauri::command]
-fn capture_screen() -> Option<String> {
-    let screens = Screen::all().ok()?; let s = screens.first()?; let img = s.capture().ok()?;
-    let mut buf = Vec::new(); let mut c = std::io::Cursor::new(&mut buf);
-    img.write_to(&mut c, screenshots::image::ImageFormat::Jpeg).ok()?;
-    Some(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(&buf)))
+fn capture_screen_impl() -> Option<String> {
+    let screens = Screen::all().ok()?;
+    let screen = screens.first()?;
+    let image = screen.capture().ok()?;
+    let mut buffer = Vec::new();
+    let mut cursor = std::io::Cursor::new(&mut buffer);
+    image
+        .write_to(&mut cursor, screenshots::image::ImageFormat::Jpeg)
+        .ok()?;
+    Some(format!(
+        "data:image/jpeg;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(&buffer)
+    ))
 }
 
 #[tauri::command]
-async fn restart_backend(backend: State<'_, BackendProcess>) -> Result<String, String> {
-    stop_backend(&backend); start_backend(&backend); Ok("restarted".into())
+async fn capture_screen(window: tauri::Window) -> Option<String> {
+    // The window is always-on-top, so it would cover the screen it is
+    // supposed to analyse. Hide it for a moment, capture, then show it again.
+    let _ = window.hide();
+    std::thread::sleep(std::time::Duration::from_millis(180));
+    let result = capture_screen_impl();
+    let _ = window.show();
+    let _ = window.set_focus();
+    result
+}
+
+#[tauri::command]
+async fn restart_backend(
+    app: tauri::AppHandle,
+    backend: State<'_, BackendProcess>,
+    port: State<'_, BackendPort>,
+) -> Result<String, String> {
+    stop_backend(&backend);
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    start_backend(&app, &backend, &port);
+    Ok("restarted".into())
 }
 
 #[tauri::command]
@@ -130,44 +212,209 @@ fn stop_audio_capture() -> Result<String, String> {
     Ok(format!("data:audio/wav;base64,{}", base64::engine::general_purpose::STANDARD.encode(&raw)))
 }
 
-#[tauri::command] fn get_version() -> String { "1.1.6".into() }
-#[tauri::command] fn get_device_id() -> String { machine_uid::get().unwrap_or_default() }
+#[tauri::command] fn get_version(app: tauri::AppHandle) -> String { app.package_info().version.to_string() }
 
 #[tauri::command]
-async fn get_subscription() -> Result<serde_json::Value, String> {
-    reqwest::get(format!("https://server-activation-06sn.onrender.com/subscription/by-device/{}", get_device_id())).await.map_err(|e|e.to_string())?.json().await.map_err(|e|e.to_string())
-}
+fn save_text_file(app: tauri::AppHandle, content: String, name: String) -> Result<serde_json::Value, String> {
+    let file_name = std::path::Path::new(&name)
+        .file_name()
+        .and_then(|value| value.to_str())
+        .filter(|value| !value.is_empty())
+        .unwrap_or("aivex.txt")
+        .to_string();
 
-#[tauri::command]
-async fn create_payment(tier: String) -> Result<serde_json::Value, String> {
-    reqwest::Client::new().post("https://server-activation-06sn.onrender.com/payment/create").json(&serde_json::json!({"device_id":get_device_id(),"tier":tier})).send().await.map_err(|e|e.to_string())?.json().await.map_err(|e|e.to_string())
-}
+    let dir = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().document_dir())
+        .unwrap_or_else(|_| std::env::temp_dir());
 
-#[tauri::command]
-fn save_text_file(content: String, name: String) -> Result<serde_json::Value, String> {
-    let path = std::env::current_dir().map_err(|e|e.to_string())?.join(&name);
-    std::fs::write(&path, &content).map_err(|e|e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(&file_name);
+    std::fs::write(&path, &content).map_err(|e| e.to_string())?;
     Ok(serde_json::json!({"saved":true,"path":path.to_string_lossy()}))
 }
 
 #[tauri::command] fn open_external(url: String) { let _ = open::that(url); }
 
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable().map_err(|error| error.to_string())?;
+    } else {
+        manager.disable().map_err(|error| error.to_string())?;
+    }
+    manager.is_enabled().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn get_autostart(app: tauri::AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn get_backend_port(port: State<'_, BackendPort>) -> u16 {
+    *port.0.lock().unwrap()
+}
+
+#[tauri::command]
+fn get_backend_token() -> String {
+    let Some(base) = std::env::var_os("APPDATA") else {
+        return String::new();
+    };
+    let path = std::path::PathBuf::from(base)
+        .join("Aivex")
+        .join("backend.token");
+    std::fs::read_to_string(path)
+        .map(|value| value.trim().to_string())
+        .unwrap_or_default()
+}
+
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+fn toggle_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if window.is_visible().unwrap_or(false) {
+            let _ = window.hide();
+        } else {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+}
+
+fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    let show_item = MenuItem::with_id(app, "show", "Показать Aivex", true, None::<&str>)?;
+    let peek_item = MenuItem::with_id(app, "peek", "Screen Peek", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show_item, &peek_item, &quit_item])?;
+
+    let mut builder = TrayIconBuilder::new()
+        .menu(&menu)
+        .tooltip("Aivex")
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show" => toggle_main_window(app),
+            "peek" => {
+                show_main_window(app);
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.emit("screen-peek-toggle", ());
+                }
+            }
+            "quit" => {
+                stop_backend(&app.state::<BackendProcess>());
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                toggle_main_window(tray.app_handle());
+            }
+        });
+
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+
+    builder.build(app)?;
+    Ok(())
+}
+
+fn register_hotkeys(app: &tauri::App) {
+    let peek = app.global_shortcut().on_shortcut(
+        "Ctrl+Shift+A",
+        |app, _shortcut, event| {
+            if event.state() == ShortcutState::Pressed {
+                show_main_window(app);
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.emit("screen-peek-toggle", ());
+                }
+            }
+        },
+    );
+    if let Err(error) = peek {
+        eprintln!("Could not register Ctrl+Shift+A: {error}");
+    }
+
+    let toggle = app.global_shortcut().on_shortcut(
+        "Ctrl+Shift+Space",
+        |app, _shortcut, event| {
+            if event.state() == ShortcutState::Pressed {
+                toggle_main_window(app);
+            }
+        },
+    );
+    if let Err(error) = toggle {
+        eprintln!("Could not register Ctrl+Shift+Space: {error}");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--hidden"]),
+        ))
         .manage(BackendProcess(Mutex::new(None)))
-        .setup(|app| { start_backend(&app.state::<BackendProcess>()); Ok(()) })
-        .on_window_event(|window, event| { if let tauri::WindowEvent::Destroyed = event { stop_backend(&window.state::<BackendProcess>()); } })
+        .manage(BackendPort(Mutex::new(0)))
+        .setup(|app| {
+            start_backend(
+                app.handle(),
+                &app.state::<BackendProcess>(),
+                &app.state::<BackendPort>(),
+            );
+            setup_tray(app)?;
+            register_hotkeys(app);
+
+            if std::env::args().any(|arg| arg == "--hidden") {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
+
+            Ok(())
+        })
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+            tauri::WindowEvent::Destroyed => {
+                stop_backend(&window.state::<BackendProcess>());
+            }
+            _ => {}
+        })
         .invoke_handler(tauri::generate_handler![
             minimize, maximize, close, get_always_on_top, set_always_on_top,
-            resize_window, reset_window_size, get_version, get_device_id,
-            get_subscription, create_payment,
+            resize_window, reset_window_size, get_version,
             save_text_file, open_external, get_screen_size, capture_screen,
             restart_backend, start_audio_capture, stop_audio_capture,
+            set_autostart, get_autostart, get_backend_port, get_backend_token,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            stop_backend(&app_handle.state::<BackendProcess>());
+        }
+    });
 }

@@ -1,12 +1,23 @@
 {
   "name": "aivex",
   "private": true,
-  "version": "1.2.0",
+  "version": "2.0.0",
+  "description": "Aivex — local-first AI desktop assistant built with Tauri, React and FastAPI",
   "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitryhard/AIVEX.git"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "tauri": "tauri dev",
+    "tauri:build": "npm run backend:build && npm run backend:stage && tauri build",
+    "backend:install": "cd backend && python -m venv .venv && .venv\\Scripts\\python -m pip install -r requirements-dev.txt",
+    "backend:dev": "cd backend && .venv\\Scripts\\python main.py",
+    "backend:build": "cd backend && .venv\\Scripts\\pyinstaller.exe aivex-backend.spec --noconfirm --distpath dist --workpath build",
+    "backend:stage": "node scripts/stage-backend.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
@@ -14,16 +25,12 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepare": "husky"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.0",
-    "@tauri-apps/api": "^2.11.0",
-    "@tauri-apps/plugin-clipboard-manager": "^2.3.2",
-    "@tauri-apps/plugin-dialog": "^2.7.1",
-    "@tauri-apps/plugin-process": "^2.3.1",
-    "@tauri-apps/plugin-shell": "^2.3.5",
-    "@tauri-apps/plugin-updater": "^2.10.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.16.0",
     "react": "^19.2.6",
@@ -31,11 +38,13 @@
     "react-dom": "^19.2.6",
     "react-markdown": "^10.1.0",
     "react-syntax-highlighter": "^16.1.1",
+    "remark-gfm": "^4.0.1",
     "tailwindcss": "^4.3.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tauri-apps/cli": "^2.11.2",
+    "@playwright/test": "^1.66.0",
+    "@tauri-apps/cli": "^2.13.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.15",
@@ -45,24 +54,12 @@
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
-    "eslint-plugin-unused-imports": "^4.4.1",
     "globals": "^17.6.0",
-    "husky": "^9.1.7",
     "jsdom": "^29.1.1",
-    "lint-staged": "^17.0.5",
     "prettier": "^3.8.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.60.1",
     "vite": "^8.0.12",
     "vitest": "^4.1.8"
-  },
-  "lint-staged": {
-    "src/**/*.{ts,tsx}": [
-      "prettier --write",
-      "eslint --fix"
-    ],
-    "src/**/*.css": [
-      "prettier --write"
-    ]
   }
 }

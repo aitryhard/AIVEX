@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { API_URL } from "../services/config";
+import { useState, useEffect } from "react";
+import { apiFetch } from "../services/api";
 
 interface WhisperStatus {
   whisperReady: boolean;
@@ -8,9 +8,22 @@ interface WhisperStatus {
 }
 
 export function useWhisperStatus(): WhisperStatus {
-  const [status, setStatus] = useState<WhisperStatus>({ whisperReady: false, whisperLoading: true, whisperFailed: false });
+  const [status, setStatus] = useState<WhisperStatus>({
+    whisperReady: false,
+    whisperLoading: true,
+    whisperFailed: false,
+  });
 
   useEffect(() => {
+    if (!window.aivexWindow) {
+      setStatus({
+        whisperReady: false,
+        whisperLoading: false,
+        whisperFailed: true,
+      });
+      return;
+    }
+
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -19,7 +32,7 @@ export function useWhisperStatus(): WhisperStatus {
       const timer = setTimeout(() => controller.abort(), 5000);
 
       try {
-        const res = await fetch(`${API_URL}/whisper-status`, {
+        const res = await apiFetch("/whisper-status", {
           signal: controller.signal,
         });
         if (!cancelled && res.ok) {
@@ -27,12 +40,19 @@ export function useWhisperStatus(): WhisperStatus {
           setStatus({
             whisperReady: data.loaded,
             whisperLoading: data.loading,
-            whisperFailed: !data.loaded && !data.loading,
+            whisperFailed:
+              !data.loaded &&
+              !data.loading &&
+              (data.failed || data.available === false),
           });
         }
       } catch {
         if (!cancelled) {
-          setStatus({ whisperReady: false, whisperLoading: false, whisperFailed: false });
+          setStatus({
+            whisperReady: false,
+            whisperLoading: false,
+            whisperFailed: false,
+          });
         }
       } finally {
         clearTimeout(timer);

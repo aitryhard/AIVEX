@@ -14,7 +14,9 @@ function playDing() {
     g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
     o.start(ctx.currentTime);
     o.stop(ctx.currentTime + 0.3);
-  } catch { /* audio not supported */ }
+  } catch {
+    /* audio not supported */
+  }
 }
 
 function getChunkSize(textLength: number): number {
@@ -47,12 +49,20 @@ export default function TypingText({
   copyCode: (code: string) => void;
   copiedCode: string;
   uiSettings: UiSettings;
-  renderMarkdown: (text: string, copyCode: (code: string) => void, copiedCode: string, uiSettings: UiSettings) => React.ReactElement;
+  renderMarkdown: (
+    text: string,
+    copyCode: (code: string) => void,
+    copiedCode: string,
+    uiSettings: UiSettings,
+  ) => React.ReactElement;
   onComplete?: () => void;
 }) {
   const [displayed, setDisplayed] = useState("");
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     setDisplayed("");
@@ -62,7 +72,8 @@ export default function TypingText({
     const intervalMs = getIntervalMs(len);
 
     const estimatedMs = (len / chunk) * intervalMs;
-    const speedup = estimatedMs > MAX_ANIMATION_MS ? estimatedMs / MAX_ANIMATION_MS : 1;
+    const speedup =
+      estimatedMs > MAX_ANIMATION_MS ? estimatedMs / MAX_ANIMATION_MS : 1;
 
     const effectiveInterval = Math.max(8, Math.round(intervalMs / speedup));
     const effectiveChunk = Math.max(1, Math.round(chunk * speedup));
@@ -86,10 +97,5 @@ export default function TypingText({
     return () => clearInterval(timer);
   }, [text]);
 
-  return renderMarkdown(
-    displayed,
-    copyCode,
-    copiedCode,
-    uiSettings,
-  );
+  return renderMarkdown(displayed, copyCode, copiedCode, uiSettings);
 }

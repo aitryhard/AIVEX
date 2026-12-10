@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Aivex",
-  "version": "1.1.6",
+  "version": "2.0.0",
   "identifier": "com.aivex.app",
   "build": {
     "frontendDist": "../dist",
@@ -27,31 +27,23 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:8000 https://server-activation-06sn.onrender.com https://github.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'"
+      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:* https://github.com https://api.github.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'"
     }
   },
   "bundle": {
     "active": true,
     "targets": "nsis",
     "icon": [
-      "../build/icon.ico",
-      "../build/icon.ico",
-      "../build/icon.ico",
-      "icons/icon.icns",
-      "icons/icon.ico"
+      "icons/icon.ico",
+      "icons/icon.png"
     ],
+    "resources": {
+      "resources/backend/*": "backend/"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser"
       }
-    }
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://github.com/aitryhard/AIVEX/releases/latest/download/latest.json"
-      ],
-      "pubkey": ""
     }
   }
 }

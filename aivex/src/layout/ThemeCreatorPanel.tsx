@@ -4,9 +4,11 @@ import { useSettings } from "../contexts/SettingsContext";
 
 function ThemeCreatorPanel() {
   const {
-    themeCreatorOpen, setThemeCreatorOpen,
+    themeCreatorOpen,
+    setThemeCreatorOpen,
     panelAccentStyle,
-    newThemeName, setNewThemeName,
+    newThemeName,
+    setNewThemeName,
     customThemes,
     createCustomTheme,
   } = useSettings();
@@ -42,7 +44,9 @@ function ThemeCreatorPanel() {
           style={panelAccentStyle}
         >
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-sm font-medium text-white/70 tracking-wide">Создать стиль</h2>
+            <h2 className="text-sm font-medium text-white/70 tracking-wide">
+              Создать стиль
+            </h2>
             <button
               onClick={() => setThemeCreatorOpen(false)}
               className="w-6 h-6 rounded-xl flex items-center justify-center text-white/20 hover:text-white hover:bg-white/[0.06] transition"

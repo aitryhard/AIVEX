@@ -1,0 +1,5 @@
+# Optional: local audio transcription with Whisper.
+# Adds torch, the TBB runtime and a bundled ffmpeg binary.
+openai-whisper
+tbb
+imageio-ffmpeg
