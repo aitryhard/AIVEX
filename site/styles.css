@@ -680,59 +680,6 @@ body.has-pointer .cursor-glow {
   left: 7%;
 }
 
-.scroll-cue {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: 26px;
-  width: 24px;
-  height: 38px;
-  margin-left: -12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-}
-
-.scroll-cue span {
-  width: 3px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--accent);
-  animation: scrollCue 1.8s ease-in-out infinite;
-}
-
-.marquee {
-  position: relative;
-  z-index: 2;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-  padding: 16px 0;
-}
-
-.marquee-track {
-  display: flex;
-  align-items: center;
-  gap: 34px;
-  width: max-content;
-  animation: marquee 38s linear infinite;
-}
-
-.marquee-track span {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.marquee-track i {
-  color: var(--accent);
-  font-size: 8px;
-  font-style: normal;
-}
-
 .section {
   position: relative;
   z-index: 2;
@@ -747,14 +694,6 @@ body.has-pointer .cursor-glow {
   gap: 48px;
   align-items: end;
   margin-bottom: 56px;
-}
-
-.section-kicker {
-  margin: 0 0 20px;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .section h2 {
@@ -1329,15 +1268,6 @@ body.has-pointer .cursor-glow {
   transform: none;
 }
 
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes floatWindow {
   0%,
   100% {
@@ -1369,18 +1299,6 @@ body.has-pointer .cursor-glow {
   50%,
   100% {
     opacity: 0;
-  }
-}
-
-@keyframes scrollCue {
-  0%,
-  100% {
-    transform: translateY(-3px);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateY(3px);
-    opacity: 1;
   }
 }
 
@@ -1416,10 +1334,6 @@ body.has-pointer .cursor-glow {
 @media (prefers-reduced-motion: no-preference) {
   .app-window {
     animation: floatWindow 7s ease-in-out infinite;
-  }
-
-  .marquee-track {
-    animation: marquee 38s linear infinite;
   }
 }
 

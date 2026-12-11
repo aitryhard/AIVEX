@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-APP_VERSION = "2.0.2"
+APP_VERSION = "2.0.3"
 
 
 def resource_path(relative_path):
