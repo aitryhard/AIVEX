@@ -83,7 +83,7 @@ jobs:
           "$hash  $($file.Name)" | Out-File "$($file.FullName).sha256" -Encoding ascii
 
       - name: Upload installer
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
           body_path: aivex/release-notes.md
@@ -163,7 +163,7 @@ jobs:
           "$hash  $($file.Name)" | Out-File "$($file.FullName).sha256" -Encoding ascii
 
       - name: Upload Whisper installer
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
