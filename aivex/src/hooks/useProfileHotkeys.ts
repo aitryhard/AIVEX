@@ -5,20 +5,16 @@ export function useProfileHotkeys({
   profile,
   setProfile,
   customProfiles,
-  currentTier,
 }: {
   profile: string;
   setProfile: (name: string) => void;
   customProfiles: Profile[];
-  currentTier: string;
 }) {
-  const freeProfiles = ["Quick", "Detailed"];
-
   useEffect(() => {
     function handleHotkeys(e: KeyboardEvent) {
       if (!e.ctrlKey || !e.shiftKey) return;
 
-      const allProfiles = [
+      const profiles = [
         "Quick",
         "Tutor",
         "Detailed",
@@ -26,17 +22,9 @@ export function useProfileHotkeys({
         ...customProfiles.map((item) => item.name),
       ];
 
-      const profiles = currentTier === "free"
-        ? allProfiles.filter((p) => freeProfiles.includes(p))
-        : allProfiles;
-
       if (profiles.length === 0) return;
 
       const currentIndex = profiles.indexOf(profile);
-      if (currentIndex === -1 && currentTier === "free") {
-        setProfile(freeProfiles[0]);
-        return;
-      }
 
       if (e.key === "ArrowDown") {
         e.preventDefault();

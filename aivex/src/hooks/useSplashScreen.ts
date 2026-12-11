@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 export function useSplashScreen() {
   const [showSplash, setShowSplash] = useState(true);
-  const [splashMode, setSplashMode] = useState("startup");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -15,7 +14,5 @@ export function useSplashScreen() {
   return {
     showSplash,
     setShowSplash,
-    splashMode,
-    setSplashMode,
   };
 }

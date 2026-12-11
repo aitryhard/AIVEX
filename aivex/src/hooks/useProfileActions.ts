@@ -17,8 +17,20 @@ export function useProfileActions({
   setProfile: (name: string) => void;
   customProfiles: Profile[];
   setCustomProfiles: Dispatch<SetStateAction<Profile[]>>;
-  newProfile: { name: string; length: string; thinking: string; prompt: string };
-  setNewProfile: Dispatch<SetStateAction<{ name: string; length: string; thinking: string; prompt: string }>>;
+  newProfile: {
+    name: string;
+    length: string;
+    thinking: string;
+    prompt: string;
+  };
+  setNewProfile: Dispatch<
+    SetStateAction<{
+      name: string;
+      length: string;
+      thinking: string;
+      prompt: string;
+    }>
+  >;
   setProfileCreatorOpen: Dispatch<SetStateAction<boolean>>;
   editingProfile: Profile | null;
   setEditingProfile: Dispatch<SetStateAction<Profile | null>>;
@@ -58,8 +70,10 @@ export function useProfileActions({
     const finalProfile: Profile = {
       id: generateId(),
       name: newProfile.name.trim() || `Профиль ${profileNumber}`,
-      length: newProfile.length as "short" | "standard" | "detailed" || "standard",
-      thinking: newProfile.thinking as "fast" | "standard" | "deep" || "standard",
+      length:
+        (newProfile.length as "short" | "standard" | "detailed") || "standard",
+      thinking:
+        (newProfile.thinking as "fast" | "standard" | "deep") || "standard",
       prompt: newProfile.prompt || "",
     };
 
@@ -81,8 +95,10 @@ export function useProfileActions({
     const updated: Profile = {
       ...editingProfile,
       name: newProfile.name.trim() || editingProfile.name,
-      length: newProfile.length as "short" | "standard" | "detailed" || "standard",
-      thinking: newProfile.thinking as "fast" | "standard" | "deep" || "standard",
+      length:
+        (newProfile.length as "short" | "standard" | "detailed") || "standard",
+      thinking:
+        (newProfile.thinking as "fast" | "standard" | "deep") || "standard",
       prompt: newProfile.prompt || "",
     };
 

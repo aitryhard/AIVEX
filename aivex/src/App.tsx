@@ -9,10 +9,10 @@ import Header from "./layout/Header";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SplashScreen from "./layout/SplashScreen";
 import SettingsPanel from "./layout/SettingsPanel";
-import SubscriptionPanel from "./layout/SubscriptionPanel";
+import ChatHistoryPanel from "./layout/ChatHistoryPanel";
+import Onboarding from "./layout/Onboarding";
 import ThemeCreatorPanel from "./layout/ThemeCreatorPanel";
 import ProfileCreatorPanel from "./layout/ProfileCreatorPanel";
-import UpdateBanner from "./layout/UpdateBanner";
 import DragOverlay from "./layout/DragOverlay";
 import MainShell from "./layout/MainShell";
 import ScreenPeekView from "./layout/ScreenPeekView";
@@ -25,15 +25,14 @@ import { useAppState } from "./hooks/useAppState";
 
 function App() {
   const {
-    backendOnline, restartInfo,
-    showSplash, setShowSplash, splashMode, setSplashMode,
-    updateStatus, downloadProgress,
-    isDragging, setIsDragging,
+    backendOnline,
+    restartInfo,
+    showSplash,
+    activeChatId,
+    isDragging,
+    setIsDragging,
     setClipboardImages,
-    settingsRef, subscriptionRef,
-    subscriptionOpen, setSubscriptionOpen,
-    subscriptionTargetTier, setSubscriptionTargetTier,
-    currentTier,
+    settingsRef,
     chatContextValue,
     settingsContextValue,
     profileContextValue,
@@ -64,12 +63,12 @@ function App() {
     <MainShell
       setIsDragging={setIsDragging}
       setClipboardImages={setClipboardImages}
-      currentTier={currentTier}
     >
       <ChatProvider value={chatContextValue}>
         <SettingsProvider value={settingsContextValue}>
           <ProfileProvider value={profileContextValue}>
             <DragOverlay isDragging={isDragging} />
+            <Onboarding />
 
             {chatContextValue.isScreenPeeking && (
               <ScreenPeekView
@@ -79,6 +78,7 @@ function App() {
                 isAnalyzing={chatContextValue.screenPeekAnalyzing}
                 error={chatContextValue.screenPeekError}
                 onStop={chatContextValue.stopScreenPeek}
+                onRefresh={chatContextValue.refreshScreenPeek}
                 onSendToChat={chatContextValue.sendAnalysisToChat}
                 screenPeekPrompt={chatContextValue.screenPeekPrompt}
                 setScreenPeekPrompt={chatContextValue.setScreenPeekPrompt}
@@ -97,9 +97,12 @@ function App() {
 
               {restartInfo && !restartInfo.fatal && (
                 <div className="px-5 py-2 bg-amber-500/15 border-b border-amber-500/20 text-xs text-amber-300/80 text-center">
-                  Бэкенд перезапускается ({restartInfo.attempt}/{restartInfo.max})…
+                  Бэкенд перезапускается ({restartInfo.attempt}/
+                  {restartInfo.max})…
                   {restartInfo.error && (
-                    <span className="block text-[10px] text-amber-300/50 mt-0.5">{restartInfo.error}</span>
+                    <span className="block text-[10px] text-amber-300/50 mt-0.5">
+                      {restartInfo.error}
+                    </span>
                   )}
                 </div>
               )}
@@ -108,34 +111,25 @@ function App() {
                 <div className="px-5 py-2 bg-red-500/20 border-b border-red-500/30 text-xs text-red-300/90 text-center">
                   Не удалось запустить бэкенд
                   {restartInfo.error && (
-                    <span className="block text-[10px] text-red-300/50 mt-0.5">{restartInfo.error}</span>
+                    <span className="block text-[10px] text-red-300/50 mt-0.5">
+                      {restartInfo.error}
+                    </span>
                   )}
                 </div>
               )}
 
-              <UpdateBanner
-                updateStatus={updateStatus}
-                downloadProgress={downloadProgress}
-                showSplash={showSplash}
-                setSplashMode={setSplashMode}
-                setShowSplash={setShowSplash}
-              />
-
               <SettingsPanel ref={settingsRef} />
-              <SubscriptionPanel
-                ref={subscriptionRef}
-                open={subscriptionOpen}
-                highlightTier={subscriptionTargetTier}
-                onClose={() => { setSubscriptionOpen(false); setSubscriptionTargetTier(null); }}
-                currentTier={currentTier}
-              />
+              <ChatHistoryPanel />
 
               <ThemeCreatorPanel />
 
               <ProfileCreatorPanel />
 
               <ErrorBoundary>
-                <ChatMessages renderMarkdown={renderMarkdown} />
+                <ChatMessages
+                  key={activeChatId ?? "new-chat"}
+                  renderMarkdown={renderMarkdown}
+                />
               </ErrorBoundary>
 
               <FooterInput />
@@ -144,7 +138,7 @@ function App() {
         </SettingsProvider>
       </ChatProvider>
 
-      <SplashScreen showSplash={showSplash} splashMode={splashMode} />
+      <SplashScreen showSplash={showSplash} />
     </MainShell>
   );
 }
