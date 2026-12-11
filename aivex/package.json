@@ -1,7 +1,7 @@
 {
   "name": "aivex",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Aivex — local-first AI desktop assistant built with Tauri, React and FastAPI",
   "type": "module",
   "license": "MIT",

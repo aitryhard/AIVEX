@@ -289,13 +289,19 @@ fn toggle_main_window(app: &tauri::AppHandle) {
     }
 }
 
-fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+fn app_icon() -> tauri::image::Image<'static> {
+    tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png"))
+        .expect("embedded Aivex icon")
+}
+
+fn setup_tray(app: &tauri::App, icon: tauri::image::Image<'static>) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show", "Показать Aivex", true, None::<&str>)?;
     let peek_item = MenuItem::with_id(app, "peek", "Screen Peek", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show_item, &peek_item, &quit_item])?;
 
-    let mut builder = TrayIconBuilder::new()
+    let builder = TrayIconBuilder::new()
+        .icon(icon)
         .menu(&menu)
         .tooltip("Aivex")
         .show_menu_on_left_click(false)
@@ -323,10 +329,6 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                 toggle_main_window(tray.app_handle());
             }
         });
-
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
-    }
 
     builder.build(app)?;
     Ok(())
@@ -381,7 +383,12 @@ pub fn run() {
                 &app.state::<BackendProcess>(),
                 &app.state::<BackendPort>(),
             );
-            setup_tray(app)?;
+
+            let icon = app_icon();
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_icon(icon.clone());
+            }
+            setup_tray(app, icon)?;
             register_hotkeys(app);
 
             if std::env::args().any(|arg| arg == "--hidden") {
