@@ -1,5 +1,6 @@
 import { forwardRef, useState, useCallback, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Check, ChevronDown } from "lucide-react";
 import { HexColorPicker } from "react-colorful";
 import ScrollFade from "../components/ScrollFade";
 import { THEME_PRESETS } from "../constants/themePresets";
@@ -45,6 +46,8 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
     const [savingKey, setSavingKey] = useState(false);
     const [customModelOpen, setCustomModelOpen] = useState(false);
     const [customModel, setCustomModel] = useState("");
+    const [modelOpen, setModelOpen] = useState(false);
+    const modelRef = useRef<HTMLDivElement>(null);
     const [autostart, setAutostart] = useState(false);
     const [autostartBusy, setAutostartBusy] = useState(false);
     const [autostartError, setAutostartError] = useState("");
@@ -65,6 +68,30 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
         .then(setAutostart)
         .catch(() => {});
     }, []);
+
+    useEffect(() => {
+      if (!modelOpen) return;
+
+      function closeModel(event: MouseEvent) {
+        if (
+          modelRef.current &&
+          !modelRef.current.contains(event.target as Node)
+        ) {
+          setModelOpen(false);
+        }
+      }
+
+      function closeOnEscape(event: KeyboardEvent) {
+        if (event.key === "Escape") setModelOpen(false);
+      }
+
+      document.addEventListener("mousedown", closeModel);
+      window.addEventListener("keydown", closeOnEscape);
+      return () => {
+        document.removeEventListener("mousedown", closeModel);
+        window.removeEventListener("keydown", closeOnEscape);
+      };
+    }, [modelOpen]);
 
     const themeScrollRef = useRef<HTMLDivElement>(null);
     const [canScrollUp, setCanScrollUp] = useState(false);
@@ -181,9 +208,8 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
                           </button>
                         </div>
                       ) : (
-                        <p className="text-[11px] text-white/40 leading-relaxed">
-                          Сейчас Aivex отвечает демо-ответами. Вставьте ключ
-                          OpenRouter, чтобы включить настоящую модель.
+                        <p className="text-[11px] text-white/40">
+                          Демо. Вставьте ключ OpenRouter для реальных ответов.
                         </p>
                       )}
 
@@ -256,45 +282,92 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
                       </div>
 
                       <div>
-                        <div className="text-[11px] text-white/40 mb-1.5">
-                          Модель
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="text-[11px] text-white/40">
+                            Модель
+                          </div>
+                          <button
+                            data-testid="custom-model"
+                            onClick={() => {
+                              setCustomModelOpen((prev) => !prev);
+                              setCustomModel(aiSettings.model);
+                            }}
+                            className="text-[10px] text-white/30 hover:text-white/60 transition"
+                          >
+                            {customModelOpen ? "Скрыть" : "Своя модель"}
+                          </button>
                         </div>
-                        <select
-                          value={aiSettings.model}
-                          onChange={(e) => changeAiModel(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white/80 outline-none focus:border-white/20 transition"
-                        >
-                          {aiSettings.available_models.map((model) => (
-                            <option
-                              key={model.id}
-                              value={model.id}
-                              className="bg-[#15151a]"
-                            >
-                              {model.name} — {model.note}
-                            </option>
-                          ))}
-                          {!aiSettings.available_models.some(
-                            (model) => model.id === aiSettings.model,
-                          ) && (
-                            <option
-                              value={aiSettings.model}
-                              className="bg-[#15151a]"
-                            >
-                              {aiSettings.model}
-                            </option>
-                          )}
-                        </select>
+                        <div ref={modelRef} className="relative">
+                          <button
+                            data-testid="model-select"
+                            onClick={() => setModelOpen((prev) => !prev)}
+                            className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white/80 outline-none hover:bg-white/[0.06] focus:border-white/20 transition flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate">
+                              {aiSettings.available_models.find(
+                                (model) => model.id === aiSettings.model,
+                              )?.name ?? aiSettings.model}
+                            </span>
+                            <ChevronDown
+                              size={13}
+                              className={`shrink-0 text-white/30 transition-transform ${
+                                modelOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
 
-                        <button
-                          data-testid="custom-model"
-                          onClick={() => {
-                            setCustomModelOpen((prev) => !prev);
-                            setCustomModel(aiSettings.model);
-                          }}
-                          className="mt-2 text-[11px] text-white/30 hover:text-white/60 transition"
-                        >
-                          {customModelOpen ? "Скрыть" : "Своя модель"}
-                        </button>
+                          <AnimatePresence>
+                            {modelOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.12 }}
+                                className="absolute left-0 right-0 top-full mt-1 p-1 rounded-xl border z-30 shadow-2xl"
+                                style={{
+                                  background: uiSettings.panelColor,
+                                  borderColor: `${uiSettings.userColor}25`,
+                                }}
+                              >
+                                {aiSettings.available_models.map((model) => (
+                                  <button
+                                    key={model.id}
+                                    data-testid="model-option"
+                                    onClick={() => {
+                                      changeAiModel(model.id);
+                                      setModelOpen(false);
+                                    }}
+                                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs transition flex items-center justify-between gap-2 ${
+                                      aiSettings.model === model.id
+                                        ? "bg-white/[0.08] text-white"
+                                        : "text-white/60 hover:bg-white/[0.05] hover:text-white"
+                                    }`}
+                                  >
+                                    <span className="truncate">
+                                      {model.name}
+                                    </span>
+                                    {aiSettings.model === model.id && (
+                                      <Check size={12} className="shrink-0" />
+                                    )}
+                                  </button>
+                                ))}
+                                {!aiSettings.available_models.some(
+                                  (model) => model.id === aiSettings.model,
+                                ) && (
+                                  <button
+                                    onClick={() => setModelOpen(false)}
+                                    className="w-full px-2.5 py-2 rounded-lg text-left text-xs bg-white/[0.08] text-white flex items-center justify-between gap-2"
+                                  >
+                                    <span className="truncate">
+                                      {aiSettings.model}
+                                    </span>
+                                    <Check size={12} className="shrink-0" />
+                                  </button>
+                                )}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
 
                         {customModelOpen && (
                           <div className="flex gap-2 mt-2">
@@ -333,12 +406,6 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
                           }`}
                         >
                           {verifyState.detail}
-                        </p>
-                      )}
-                      {!aiSettings.has_api_key && (
-                        <p className="text-[10px] text-white/25 leading-relaxed">
-                          Ключ хранится только на этом компьютере. В веб-демо
-                          подключение доступно в desktop-версии.
                         </p>
                       )}
                     </div>
@@ -549,13 +616,8 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
                       </h3>
                       <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-4 space-y-3">
                         <div className="flex items-center justify-between gap-3">
-                          <div>
-                            <div className="text-xs text-white/70">
-                              Запускать при входе в Windows
-                            </div>
-                            <div className="text-[10px] text-white/25 mt-0.5">
-                              Aivex откроется свёрнутым в трей
-                            </div>
+                          <div className="text-xs text-white/70">
+                            Запускать при входе в Windows
                           </div>
                           <button
                             disabled={autostartBusy}
@@ -670,11 +732,6 @@ const SettingsPanel = forwardRef<HTMLDivElement>(
                             </kbd>
                           </div>
                         </div>
-
-                        <p className="text-[10px] text-white/25 leading-relaxed">
-                          Закрытие окна сворачивает Aivex в трей. Полный выход —
-                          через меню иконки в трее.
-                        </p>
 
                         {autostartError && (
                           <p className="text-[11px] text-red-300/80 break-words">

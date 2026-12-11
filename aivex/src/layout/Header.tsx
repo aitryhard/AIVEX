@@ -1,33 +1,20 @@
-import {
-  Minus,
-  Square,
-  X,
-  Pin,
-  SlidersHorizontal,
-  Pencil,
-  Trash2,
-  Sparkles,
-  History,
-} from "lucide-react";
-
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Menu as MenuIcon, Minus, Pencil, X } from "lucide-react";
 
 import { DEFAULT_PROFILES } from "../constants/defaultProfiles";
-import { useChat } from "../contexts/ChatContext";
 import { useSettings } from "../contexts/SettingsContext";
 import { useProfile } from "../contexts/ProfileContext";
+import CommandMenu from "./CommandMenu";
 
 function Header({ backendOnline }: { backendOnline: boolean }) {
-  const { clearChat, isTyping, isLoading } = useChat();
   const {
     panelAccentStyle,
     setSettingsOpen,
     setThemeCreatorOpen,
+    setHistoryOpen,
     aiSettings,
     aiLoading,
-    historyOpen,
-    setHistoryOpen,
   } = useSettings();
 
   const {
@@ -42,18 +29,7 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
     setProfileCreatorOpen,
   } = useProfile();
 
-  const [pinned, setPinned] = useState(true);
-
-  useEffect(() => {
-    if (!window.aivexWindow) return;
-    window.aivexWindow.getAlwaysOnTop().then(setPinned);
-  }, []);
-
-  function togglePin() {
-    const next = !pinned;
-    setPinned(next);
-    window.aivexWindow?.setAlwaysOnTop(next);
-  }
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const handleProfileClick = useCallback(
     (name: string) => {
@@ -65,34 +41,19 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
 
   return (
     <>
-      <div className="h-8 flex items-center justify-between px-4 pt-[2px] pb-[2px] border-b border-white/10 bg-black/30 backdrop-blur-2xl transition-[border-color] duration-300 draggable">
-        <div className="flex items-center no-drag">
-          <button
-            onClick={togglePin}
-            className={`w-8 h-6.5 rounded-lg flex items-center justify-center transition ${pinned ? "text-white/70 hover:text-white" : "text-white/25 hover:text-white/50"}`}
-          >
-            <Pin size={14} strokeWidth={pinned ? 2.5 : 1.5} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 no-drag">
+      <div className="h-8 flex items-center justify-end px-4 pt-[2px] pb-[2px] border-b border-white/10 bg-black/30 backdrop-blur-2xl transition-[border-color] duration-300 draggable">
+        <div className="flex items-center gap-1.5 no-drag">
           <button
             onClick={() => window.aivexWindow?.minimize()}
-            className="w-8 h-6.5 rounded-lg flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition"
+            className="w-8 h-6.5 rounded-lg flex items-center justify-center text-white/45 hover:text-white hover:bg-white/10 transition"
+            title="Свернуть"
           >
             <Minus size={16} />
           </button>
-
-          <button
-            onClick={() => window.aivexWindow?.maximize()}
-            className="w-8 h-6.5 rounded-lg flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition"
-          >
-            <Square size={13} />
-          </button>
-
           <button
             onClick={() => window.aivexWindow?.close()}
-            className="w-8 h-6.5 rounded-lg flex items-center justify-center text-white/50 hover:text-red-300 hover:bg-red-500/15 transition"
+            className="w-8 h-6.5 rounded-lg flex items-center justify-center text-white/45 hover:text-red-300 hover:bg-red-500/15 transition"
+            title="Закрыть"
           >
             <X size={16} />
           </button>
@@ -101,11 +62,12 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
 
       <header
         onMouseDown={() => {
+          setMenuOpen(false);
           setSettingsOpen(false);
+          setHistoryOpen(false);
           setProfileMenu(false);
           setProfileCreatorOpen(false);
           setThemeCreatorOpen(false);
-          setHistoryOpen(false);
         }}
         className="p-5 border-b border-white/10 flex items-center justify-between transition-[border-color] duration-300"
       >
@@ -133,97 +95,12 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
         </div>
 
         <div className="flex items-center gap-2 leading-none">
-          <button
-            onMouseDown={(e) => {
-              e.stopPropagation();
-              setSettingsOpen(true);
-              setProfileMenu(false);
-              setProfileCreatorOpen(false);
-              setThemeCreatorOpen(false);
-              setHistoryOpen(false);
-            }}
-            className={`no-drag px-3 h-9 rounded-2xl border transition backdrop-blur-xl flex items-center gap-1.5 ${
-              aiSettings.mode === "live"
-                ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/25"
-                : "bg-amber-500/15 border-amber-400/30 text-amber-200 hover:bg-amber-500/25"
-            }`}
-            title={
-              aiSettings.mode === "live"
-                ? `Live: ${aiSettings.model}`
-                : "Демо-режим: подключите ключ OpenRouter в настройках"
-            }
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                aiSettings.mode === "live" ? "bg-emerald-300" : "bg-amber-300"
-              } ${aiLoading ? "animate-pulse" : ""}`}
-            />
-            <span className="text-[10px] font-medium uppercase tracking-wider">
-              {aiSettings.mode === "live" ? "Live" : "Demo"}
-            </span>
-            <Sparkles size={12} strokeWidth={2} />
-          </button>
-
-          <button
-            onMouseDown={(e) => {
-              e.stopPropagation();
-              setHistoryOpen(!historyOpen);
-              setSettingsOpen(false);
-              setProfileMenu(false);
-              setProfileCreatorOpen(false);
-              setThemeCreatorOpen(false);
-            }}
-            data-testid="history-button"
-            title="История чатов"
-            className={`no-drag w-9 h-9 rounded-2xl border transition backdrop-blur-xl flex items-center justify-center ${
-              historyOpen
-                ? "bg-white/15 border-white/20 text-white"
-                : "bg-white/10 border-white/10 text-white/80 hover:bg-white/15 hover:text-white"
-            }`}
-          >
-            <History strokeWidth={1.8} size={15} />
-          </button>
-
-          <button
-            onMouseDown={(e) => {
-              e.stopPropagation();
-              setSettingsOpen((prev: boolean) => !prev);
-              setHistoryOpen(false);
-              setProfileMenu(false);
-              setProfileCreatorOpen(false);
-              setThemeCreatorOpen(false);
-            }}
-            data-testid="settings-button"
-            title="Настройки"
-            className="no-drag w-9 h-9 rounded-2xl bg-white/10 border border-white/10 text-white/80 hover:bg-white/15 hover:text-white transition backdrop-blur-xl flex items-center justify-center"
-          >
-            <SlidersHorizontal strokeWidth={1.8} size={15} />
-          </button>
-
-          <button
-            onClick={
-              isTyping || isLoading
-                ? undefined
-                : () => {
-                    setHistoryOpen(false);
-                    clearChat();
-                  }
-            }
-            title="Очистить чат"
-            className={`no-drag w-9 h-9 rounded-2xl border transition backdrop-blur-xl flex items-center justify-center ${
-              isTyping || isLoading
-                ? "bg-white/5 border-white/5 text-white/30"
-                : "bg-white/10 border-white/10 text-white/80 hover:bg-white/15 hover:text-white"
-            }`}
-          >
-            <Trash2 strokeWidth={1.8} size={15} />
-          </button>
-
           <div className="relative no-drag">
             <button
               onMouseDown={(e) => {
                 e.stopPropagation();
                 setProfileMenu((prev: boolean) => !prev);
+                setMenuOpen(false);
                 setSettingsOpen(false);
                 setHistoryOpen(false);
                 setProfileCreatorOpen(false);
@@ -250,7 +127,7 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                     ...DEFAULT_PROFILES,
                     ...customProfiles.map((item) => ({
                       name: item.name,
-                      desc: "Пользовательский профиль" as string | undefined,
+                      desc: "Свой профиль" as string | undefined,
                     })),
                   ].map((item) => {
                     return (
@@ -267,16 +144,17 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
                             <div className="text-sm font-medium">
                               {item.name}
                             </div>
-
-                            <div
-                              className={
-                                profile === item.name
-                                  ? "text-[11px] text-white/50 mt-0.5 leading-tight"
-                                  : "text-[11px] text-white/25 mt-0.5 leading-tight"
-                              }
-                            >
-                              {item.desc ?? ""}
-                            </div>
+                            {item.desc && (
+                              <div
+                                className={
+                                  profile === item.name
+                                    ? "text-[11px] text-white/50 mt-0.5 leading-tight"
+                                    : "text-[11px] text-white/25 mt-0.5 leading-tight"
+                                }
+                              >
+                                {item.desc}
+                              </div>
+                            )}
                           </div>
                         </button>
 
@@ -327,8 +205,36 @@ function Header({ backendOnline }: { backendOnline: boolean }) {
               )}
             </AnimatePresence>
           </div>
+
+          <button
+            data-testid="menu-button"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              setMenuOpen((prev) => !prev);
+              setSettingsOpen(false);
+              setHistoryOpen(false);
+              setProfileMenu(false);
+              setProfileCreatorOpen(false);
+              setThemeCreatorOpen(false);
+            }}
+            title={aiSettings.mode === "live" ? "Меню · Live" : "Меню · Demo"}
+            className={`relative no-drag w-9 h-9 rounded-2xl border text-white/80 hover:bg-white/15 hover:text-white transition backdrop-blur-xl flex items-center justify-center ${
+              menuOpen
+                ? "bg-white/15 border-white/20"
+                : "bg-white/10 border-white/10"
+            }`}
+          >
+            <MenuIcon strokeWidth={1.8} size={16} />
+            <span
+              className={`absolute right-1.5 bottom-1.5 w-1.5 h-1.5 rounded-full ${
+                aiSettings.mode === "live" ? "bg-emerald-400" : "bg-amber-400"
+              } ${aiLoading ? "animate-pulse" : ""}`}
+            />
+          </button>
         </div>
       </header>
+
+      <CommandMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }

@@ -95,6 +95,7 @@ export interface AivexWindow {
   setAutostart?: (enabled: boolean) => Promise<boolean>;
   getBackendToken?: () => Promise<string>;
   getBackendPort?: () => Promise<number>;
+  quit?: () => Promise<void>;
   startAudioCapture: () => Promise<void>;
   stopAudioCapture: () => Promise<string>;
   onBackendRestart: (

@@ -62,6 +62,7 @@ export async function initTauriBridge(): Promise<void> {
     setAutostart: (enabled: boolean) => invoke("set_autostart", { enabled }),
     getBackendToken: () => invoke("get_backend_token"),
     getBackendPort: () => invoke("get_backend_port"),
+    quit: () => invoke("quit"),
 
     startAudioCapture: () => invoke("start_audio_capture"),
     stopAudioCapture: () => invoke("stop_audio_capture"),

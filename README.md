@@ -12,16 +12,16 @@ AI-ассистент для Windows, который живёт в отдель�
 
 В релизе два установщика:
 
-- `Aivex_2.0.1_x64-setup.exe` — лёгкий, около 16 МБ. Чат, темы, профили, Screen Peek.
-- `Aivex_2.0.1-whisper_x64-setup.exe` — с локальным Whisper. Нужен, если хотите
+- `Aivex_2.0.2_x64-setup.exe` — лёгкий, около 16 МБ. Чат, темы, профили, Screen Peek.
+- `Aivex_2.0.2-whisper_x64-setup.exe` — с локальным Whisper. Нужен, если хотите
   расшифровывать системный звук без внешних сервисов. Установщик заметно тяжелее;
   модель `base` (~140 МБ) скачивается при первом использовании.
 
 Рядом с каждым `.exe` лежит файл `.sha256`. Проверить загрузку можно так:
 
 ```powershell
-Get-FileHash .\Aivex_2.0.1_x64-setup.exe -Algorithm SHA256
-Get-Content .\Aivex_2.0.1_x64-setup.exe.sha256
+Get-FileHash .\Aivex_2.0.2_x64-setup.exe -Algorithm SHA256
+Get-Content .\Aivex_2.0.2_x64-setup.exe.sha256
 ```
 
 Хэши должны совпасть. Установщик пока не подписан, поэтому SmartScreen может попросить

@@ -12,16 +12,16 @@ Latest release: [Releases](https://github.com/aitryhard/AIVEX/releases/latest).
 
 Two installers are published:
 
-- `Aivex_2.0.1_x64-setup.exe` — lightweight, around 16 MB. Chat, themes, profiles, Screen Peek.
-- `Aivex_2.0.1-whisper_x64-setup.exe` — includes local Whisper for system audio
+- `Aivex_2.0.2_x64-setup.exe` — lightweight, around 16 MB. Chat, themes, profiles, Screen Peek.
+- `Aivex_2.0.2-whisper_x64-setup.exe` — includes local Whisper for system audio
   transcription. The installer is much larger; the `base` model (~140 MB) is downloaded
   on first use.
 
 Each `.exe` has a matching `.sha256` file. To verify a download:
 
 ```powershell
-Get-FileHash .\Aivex_2.0.1_x64-setup.exe -Algorithm SHA256
-Get-Content .\Aivex_2.0.1_x64-setup.exe.sha256
+Get-FileHash .\Aivex_2.0.2_x64-setup.exe -Algorithm SHA256
+Get-Content .\Aivex_2.0.2_x64-setup.exe.sha256
 ```
 
 The hashes must match. The installer is not code-signed yet, so SmartScreen may ask for

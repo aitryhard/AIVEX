@@ -254,6 +254,12 @@ fn get_autostart(app: tauri::AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn quit(app: tauri::AppHandle, backend: State<'_, BackendProcess>) {
+    stop_backend(&backend);
+    app.exit(0);
+}
+
+#[tauri::command]
 fn get_backend_port(port: State<'_, BackendPort>) -> u16 {
     *port.0.lock().unwrap()
 }
@@ -414,7 +420,7 @@ pub fn run() {
             resize_window, reset_window_size, get_version,
             save_text_file, open_external, get_screen_size, capture_screen,
             restart_backend, start_audio_capture, stop_audio_capture,
-            set_autostart, get_autostart, get_backend_port, get_backend_token,
+            set_autostart, get_autostart, get_backend_port, get_backend_token, quit,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
