@@ -613,7 +613,14 @@ body.has-pointer .cursor-glow {
   display: flex;
   flex-direction: column;
   padding: 20px;
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app-chat::-webkit-scrollbar {
+  display: none;
 }
 
 .app-start {
@@ -703,6 +710,122 @@ body.has-pointer .cursor-glow {
   gap: 6px;
 }
 
+.app-answer-text {
+  white-space: pre-wrap;
+}
+
+.app-code {
+  margin-top: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(96, 165, 250, 0.12);
+  background: rgba(12, 18, 34, 0.6);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+
+.app-code.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.app-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+}
+
+.app-code-lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.app-code-lang i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.7);
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+
+.app-code-copy {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.35);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.app-code-copy:hover {
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.app-code-copy svg {
+  width: 13px;
+  height: 13px;
+}
+
+.app-code-copy .icon-check {
+  display: none;
+}
+
+.app-code-copy.is-copied .icon-copy {
+  display: none;
+}
+
+.app-code-copy.is-copied .icon-check {
+  display: block;
+  color: #6ee7b7;
+}
+
+.app-code pre {
+  margin: 0;
+  padding: 12px 14px 14px;
+  background: rgba(0, 0, 0, 0.14);
+  overflow-x: auto;
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.65;
+  color: rgba(214, 226, 240, 0.92);
+}
+
+.app-code code {
+  font: inherit;
+  white-space: pre;
+}
+
+.tok-key {
+  color: #c792ea;
+}
+
+.tok-fn {
+  color: #82aaff;
+}
+
+.tok-str {
+  color: #c3e88d;
+}
+
+.tok-com {
+  color: #7f8c9b;
+}
+
 .app-thinking {
   display: flex;
   align-items: center;
@@ -763,11 +886,14 @@ body.has-pointer .cursor-glow {
   line-height: 20px;
   color: rgba(255, 255, 255, 0.9);
   overflow: hidden;
-  white-space: pre-wrap;
 }
 
 .app-placeholder {
   color: rgba(255, 255, 255, 0.3);
+}
+
+.app-typed {
+  white-space: pre-wrap;
 }
 
 .app-caret {

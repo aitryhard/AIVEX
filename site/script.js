@@ -131,44 +131,57 @@ const appProfile = $("#appProfile");
 const APP_DIALOG = [
   {
     profile: "Quick",
-    prompt: "Что приготовить на ужин за 20 минут?",
-    answer:
-      "Паста с томатами: обжарьте чеснок, добавьте томаты и тушите 10 минут. Готово.",
+    prompt: "Как быстро закрыть зависшее приложение?",
+    answer: "Ctrl+Shift+Esc → выберите процесс → «Снять задачу».",
   },
   {
     profile: "Tutor",
-    prompt: "Объясни, как работает GPS",
+    prompt: "Объясни, зачем браузеру кэш",
     answer:
-      "Спутники передают время и координаты. Телефон ловит сигналы четырёх спутников, по задержкам считает расстояние до каждого и находит точку на карте.",
-  },
-  {
-    profile: "Code",
-    prompt: "Почему Python ругается на IndentationError?",
-    answer:
-      "Сбит отступ или смешаны табы и пробелы. Выровняйте блок одинаковыми пробелами — обычно четырьмя.",
-  },
-  {
-    profile: "Detailed",
-    prompt: "Как подготовиться к тесту за вечер?",
-    answer:
-      "Сначала просмотрите темы и отметьте незнакомые. Разберите их и перескажите вслух. В конце пройдите пробный тест и повторите только ошибки.",
-  },
-  {
-    profile: "Quick",
-    prompt: "Как убрать пятно от кофе с футболки?",
-    answer:
-      "Промокните, нанесите кашицу из соды и воды на 10 минут, затем постирайте.",
+      "Представьте, что вы каждый раз читаете книгу с начала. Кэш — это закладки: браузер сохраняет картинки и скрипты, чтобы не скачивать их снова. Сайты открываются быстрее, но иногда показывают старую версию — тогда нажмите Ctrl+F5.",
   },
   {
     profile: "Code",
     prompt: "Как перевернуть строку в Python?",
-    answer: "Срез с шагом -1: s[::-1]. Для списка работает так же.",
+    answer: "Срез с шагом -1:",
+    code: {
+      lang: "Python",
+      html: `word = <span class="tok-str">"Aivex"</span>
+reversed_word = word[::-1]
+
+<span class="tok-fn">print</span>(reversed_word)  <span class="tok-com"># xeviA</span>`,
+    },
+  },
+  {
+    profile: "Detailed",
+    prompt: "Почему ноутбук шумит и греется?",
+    answer:
+      "Нагрев — это нормально под нагрузкой, но постоянный шум говорит о перегреве. Проверьте, не забиты ли вентиляционные отверстия пылью и не стоит ли ноутбук на мягкой поверхности. Посмотрите нагрузку в диспетчере задач: фоновые программы и браузер могут держать процессор занятым. Если шум остаётся в простое, почистите кулер и замените термопасту.",
+  },
+  {
+    profile: "Quick",
+    prompt: "Что делает Screen Peek?",
+    answer: "Показывает экран модели, когда вы об этом попросите.",
+  },
+  {
+    profile: "Code",
+    prompt: "Как прочитать JSON в Python?",
+    answer: "Через json.load:",
+    code: {
+      lang: "Python",
+      html: `<span class="tok-key">import</span> json
+
+<span class="tok-key">with</span> <span class="tok-fn">open</span>(<span class="tok-str">"data.json"</span>, encoding=<span class="tok-str">"utf-8"</span>) <span class="tok-key">as</span> f:
+    data = json.<span class="tok-fn">load</span>(f)
+
+<span class="tok-fn">print</span>(data[<span class="tok-str">"name"</span>])`,
+    },
   },
   {
     profile: "Tutor",
-    prompt: "Как быстро выучить 20 английских слов?",
+    prompt: "Как подготовиться к тесту по информатике за вечер?",
     answer:
-      "Разбейте слова на группы по пять, придумайте ассоциации и повторите трижды: сразу, через час и вечером.",
+      "Разбейте вечер на три подхода: сначала повторите теорию, потом разберите задачи, затем пройдите пробный тест. Каждые 40 минут делайте короткий перерыв. Перед сном просмотрите только свои ошибки — так материал закрепится.",
   },
 ];
 
@@ -189,21 +202,8 @@ function appTime() {
   });
 }
 
-function trimThread() {
-  if (!appChat || !appThread) return;
-  const limit = appChat.clientHeight - 40;
-  let guard = 0;
-  while (
-    appThread.scrollHeight > limit &&
-    appThread.children.length > 3 &&
-    guard < 24
-  ) {
-    appThread.firstElementChild.remove();
-    if (appThread.firstElementChild) {
-      appThread.firstElementChild.remove();
-    }
-    guard += 1;
-  }
+function scrollChat() {
+  if (appChat) appChat.scrollTop = appChat.scrollHeight;
 }
 
 function addUserMessage(text, time = appTime()) {
@@ -220,7 +220,7 @@ function addUserMessage(text, time = appTime()) {
 
   row.append(bubble, stamp);
   appThread.append(row);
-  trimThread();
+  scrollChat();
 }
 
 function addAiMessage(text, time = appTime()) {
@@ -229,7 +229,10 @@ function addAiMessage(text, time = appTime()) {
 
   const bubble = document.createElement("div");
   bubble.className = "app-bubble app-bubble-ai";
-  bubble.textContent = text;
+  const content = document.createElement("span");
+  content.className = "app-answer-text";
+  content.textContent = text;
+  bubble.append(content);
 
   const side = document.createElement("div");
   side.className = "app-msg-side";
@@ -240,7 +243,7 @@ function addAiMessage(text, time = appTime()) {
 
   row.append(bubble, side);
   appThread.append(row);
-  trimThread();
+  scrollChat();
   return row;
 }
 
@@ -261,14 +264,49 @@ function addThinking() {
   bubble.append(dots, label);
   row.append(bubble);
   appThread.append(row);
-  trimThread();
+  scrollChat();
   return row;
 }
 
-async function typeInto(element, text, speed) {
+function addCodeBlock(row, code) {
+  const bubble = row.querySelector(".app-bubble-ai");
+  if (!bubble || !code) return;
+
+  const block = document.createElement("div");
+  block.className = "app-code";
+  block.innerHTML = `<div class="app-code-head">
+    <span class="app-code-lang"><i></i>${code.lang}</span>
+    <button class="app-code-copy" type="button" aria-label="Скопировать код">
+      <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+      <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    </button>
+  </div>
+  <pre><code>${code.html}</code></pre>`;
+
+  bubble.append(block);
+  requestAnimationFrame(() => block.classList.add("is-in"));
+  scrollChat();
+}
+
+appThread?.addEventListener("click", async (event) => {
+  const button = event.target.closest(".app-code-copy");
+  if (!button) return;
+  const code =
+    button.closest(".app-code")?.querySelector("code")?.textContent || "";
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    // Clipboard may be unavailable; the demo still works.
+  }
+  button.classList.add("is-copied");
+  window.setTimeout(() => button.classList.remove("is-copied"), 1500);
+});
+
+async function typeInto(element, text, speed, onTick) {
   element.textContent = "";
   for (const char of text) {
     element.textContent += char;
+    if (onTick) onTick();
     await wait(speed);
   }
 }
@@ -286,12 +324,12 @@ async function runAppDemo() {
   }
 
   if (reducedMotion) {
+    const step = APP_DIALOG[2];
     appStart.classList.add("is-hidden");
-    addUserMessage(APP_DIALOG[0].prompt, "14:32");
-    addAiMessage(APP_DIALOG[0].answer, "14:33");
-    addUserMessage(APP_DIALOG[1].prompt, "14:34");
-    addAiMessage(APP_DIALOG[1].answer, "14:35");
-    setProfile(APP_DIALOG[1].profile);
+    setProfile(step.profile);
+    addUserMessage(step.prompt, "14:32");
+    const row = addAiMessage(step.answer, "14:33");
+    addCodeBlock(row, step.code);
     return;
   }
 
@@ -320,10 +358,16 @@ async function runAppDemo() {
       thinking.remove();
 
       const row = addAiMessage("");
-      const bubble = row.querySelector(".app-bubble");
-      await typeInto(bubble, step.answer, 13);
-      trimThread();
-      await wait(1400);
+      const content = row.querySelector(".app-answer-text");
+      await typeInto(content, step.answer, 13, scrollChat);
+
+      if (step.code) {
+        addCodeBlock(row, step.code);
+        await wait(800);
+      }
+
+      scrollChat();
+      await wait(1500);
     }
 
     await wait(2200);
@@ -335,6 +379,7 @@ async function runAppDemo() {
     appTyped.textContent = "";
     appCaret.hidden = true;
     appPlaceholder.hidden = false;
+    appChat.scrollTop = 0;
     await wait(700);
   }
 }

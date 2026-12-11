@@ -1,11 +1,8 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AudioLines,
-  Clipboard,
   History,
   LogOut,
-  Monitor,
   Pin,
   Plus,
   Power,
@@ -13,7 +10,6 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { useChat } from "../contexts/ChatContext";
 import { useSettings } from "../contexts/SettingsContext";
 import { useProfile } from "../contexts/ProfileContext";
 
@@ -120,33 +116,14 @@ export default function CommandMenu({
     setSettingsOpen,
     setHistoryOpen,
     newChat,
-    aiSettings,
-    aiLoading,
     appVersion,
   } = useSettings();
-  const {
-    isLoading,
-    isTyping,
-    autoClipboard,
-    setAutoClipboard,
-    isRecording,
-    startDesktopAudioRecording,
-    stopDesktopAudioRecording,
-    whisperLoading,
-    whisperFailed,
-    isScreenPeeking,
-    startScreenPeek,
-    stopScreenPeek,
-  } = useChat();
   const { setProfileMenu, setProfileCreatorOpen } = useProfile();
   const [pinned, setPinned] = useState(true);
   const [autostart, setAutostart] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
 
   const isDesktop = Boolean(window.aivexWindow);
-  const screenAvailable = Boolean(window.aivexWindow?.captureScreen);
-  const audioAvailable = isDesktop && !whisperFailed;
-  const busy = isLoading || isTyping;
 
   useEffect(() => {
     if (!open) return;
@@ -206,20 +183,6 @@ export default function CommandMenu({
     }
   }
 
-  function toggleScreenPeek() {
-    if (!screenAvailable) return;
-    if (isScreenPeeking) stopScreenPeek();
-    else if (!busy) startScreenPeek();
-    onClose();
-  }
-
-  function toggleAudio() {
-    if (!audioAvailable || whisperLoading) return;
-    if (isRecording) stopDesktopAudioRecording();
-    else if (!busy) startDesktopAudioRecording();
-    onClose();
-  }
-
   return (
     <AnimatePresence>
       {open && (
@@ -242,19 +205,7 @@ export default function CommandMenu({
             className="fixed top-[82px] right-4 z-50 w-[326px] max-h-[calc(100vh-100px)] overflow-y-auto scrollbar-hide rounded-[26px] border backdrop-blur-2xl p-2.5"
             style={panelAccentStyle}
           >
-            <div className="flex items-center gap-2.5 px-2 pt-1 pb-2">
-              <span className="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-bold text-lg leading-none">
-                A
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-white/90">Aivex</div>
-                <div className="text-[10px] text-white/30 truncate">
-                  {aiSettings.mode === "live"
-                    ? `Live · ${aiSettings.model}`
-                    : "Демо-режим"}
-                  {aiLoading ? " · проверяю…" : ""}
-                </div>
-              </div>
+            <div className="flex justify-end px-1.5 pt-0.5">
               <button
                 onClick={onClose}
                 className="w-7 h-7 rounded-lg flex items-center justify-center text-white/25 hover:text-white hover:bg-white/[0.06] transition"
@@ -263,8 +214,6 @@ export default function CommandMenu({
                 <X size={14} />
               </button>
             </div>
-
-            <div className="h-px bg-white/[0.06] mx-2" />
 
             <Section label="Чат">
               <MenuItem
@@ -281,49 +230,6 @@ export default function CommandMenu({
                 label="История чатов"
                 testId="menu-history"
                 onClick={openHistory}
-              />
-            </Section>
-
-            <Section label="Инструменты">
-              <MenuItem
-                icon={Monitor}
-                label={
-                  isScreenPeeking ? "Остановить Screen Peek" : "Screen Peek"
-                }
-                hint={
-                  !screenAvailable
-                    ? "Доступно в desktop-версии"
-                    : isScreenPeeking
-                      ? "Идёт анализ экрана"
-                      : "Ctrl+Shift+A"
-                }
-                active={isScreenPeeking}
-                disabled={!screenAvailable}
-                onClick={toggleScreenPeek}
-              />
-              <MenuItem
-                icon={AudioLines}
-                label={isRecording ? "Остановить запись" : "Аудио"}
-                hint={
-                  !isDesktop
-                    ? "Доступно в desktop-версии"
-                    : whisperFailed
-                      ? "Нет компонента Whisper"
-                      : whisperLoading
-                        ? "Загрузка модели…"
-                        : isRecording
-                          ? "Идёт запись"
-                          : "Системный звук"
-                }
-                active={isRecording}
-                disabled={!audioAvailable || whisperLoading}
-                onClick={toggleAudio}
-              />
-              <MenuItem
-                icon={Clipboard}
-                label="Буфер обмена"
-                switchValue={autoClipboard}
-                onClick={() => setAutoClipboard((value) => !value)}
               />
             </Section>
 
@@ -364,7 +270,7 @@ export default function CommandMenu({
             </Section>
 
             <div className="px-2.5 pt-2 pb-1 text-[9px] text-white/15">
-              Aivex v{appVersion || "2.0.2"}
+              v{appVersion || "2.0.4"}
             </div>
           </motion.div>
         </>

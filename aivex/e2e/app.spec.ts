@@ -22,7 +22,12 @@ test("onboarding, demo chat and history", async ({ page }) => {
   await expect(page.locator("table")).toBeVisible({ timeout: 20_000 });
 
   await page.getByTestId("menu-button").click();
-  await expect(page.getByTestId("command-menu")).toBeVisible();
+  const menu = page.getByTestId("command-menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByText("Инструменты")).toHaveCount(0);
+  await expect(menu.getByText("Aivex", { exact: true })).toHaveCount(0);
+  await expect(menu.getByText("Чат", { exact: true })).toBeVisible();
+  await expect(menu.getByText("Приложение", { exact: true })).toBeVisible();
   await page.getByTestId("menu-history").click();
   const history = page.getByTestId("chat-history");
   await expect(history).toBeVisible();
@@ -35,7 +40,9 @@ test("settings expose the AI key and custom model", async ({ page }) => {
   await page.getByTestId("menu-button").click();
   await page.getByTestId("menu-settings").click();
 
-  await expect(page.getByText("Ключ OpenRouter", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Ключ OpenRouter", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByTestId("api-key-input")).toBeVisible();
   await page.getByTestId("model-select").click();
   await expect(page.getByTestId("model-option").first()).toBeVisible();
