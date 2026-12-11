@@ -7,14 +7,24 @@ import { useChat } from "../contexts/ChatContext";
 import { useSettings } from "../contexts/SettingsContext";
 import type { Message, UiSettings } from "../types";
 
-function MessageBubble({ item, index, renderMarkdown }: { item: Message; index: number; renderMarkdown: (text: string, copyCode: (code: string) => void, copiedCode: string, uiSettings: UiSettings) => React.ReactElement }) {
+function MessageBubble({
+  item,
+  renderMarkdown,
+}: {
+  item: Message;
+  renderMarkdown: (
+    text: string,
+    copyCode: (code: string) => void,
+    copiedCode: string,
+    uiSettings: UiSettings,
+  ) => React.ReactElement;
+}) {
   const { copyText, copyCode, copiedCode, copiedText, setIsTyping } = useChat();
-  const { uiSettings, userBubbleStyle, aiBubbleStyle } = useSettings();
+  const { uiSettings, userBubbleStyle, aiBubbleStyle, isDark } = useSettings();
 
   return (
     <MessageContent
       item={item}
-      index={index}
       renderMarkdown={renderMarkdown}
       copyText={copyText}
       copyCode={copyCode}
@@ -24,18 +34,31 @@ function MessageBubble({ item, index, renderMarkdown }: { item: Message; index: 
       uiSettings={uiSettings}
       userBubbleStyle={userBubbleStyle}
       aiBubbleStyle={aiBubbleStyle}
+      isDark={isDark}
     />
   );
 }
 
 function MessageContent({
-  item, index, renderMarkdown,
-  copyText, copyCode, copiedCode, copiedText, setIsTyping,
-  uiSettings, userBubbleStyle, aiBubbleStyle,
+  item,
+  renderMarkdown,
+  copyText,
+  copyCode,
+  copiedCode,
+  copiedText,
+  setIsTyping,
+  uiSettings,
+  userBubbleStyle,
+  aiBubbleStyle,
+  isDark,
 }: {
   item: Message;
-  index: number;
-  renderMarkdown: (text: string, copyCode: (code: string) => void, copiedCode: string, uiSettings: UiSettings) => React.ReactElement;
+  renderMarkdown: (
+    text: string,
+    copyCode: (code: string) => void,
+    copiedCode: string,
+    uiSettings: UiSettings,
+  ) => React.ReactElement;
   copyText: (text: string) => void;
   copyCode: (code: string) => void;
   copiedCode: string;
@@ -44,11 +67,13 @@ function MessageContent({
   uiSettings: UiSettings;
   userBubbleStyle: React.CSSProperties;
   aiBubbleStyle: React.CSSProperties;
+  isDark: boolean;
 }) {
   const [showAllImages, setShowAllImages] = useState(false);
   const images = item.images || [];
   const overflow = images.length > 3;
-  const visibleImages = overflow && !showAllImages ? images.slice(0, 2) : images;
+  const visibleImages =
+    overflow && !showAllImages ? images.slice(0, 2) : images;
   const overflowCount = images.length - 2;
   const isUser = item.role === "user";
   const isStart = START_MESSAGES.includes(item.text);
@@ -68,19 +93,24 @@ function MessageContent({
         exit={{ opacity: 0, y: -8, scale: 0.98 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
         className={
-          (isUser
+          isUser
             ? "relative w-fit max-w-[82%] rounded-[28px] rounded-br-md border px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
             : "relative w-fit max-w-[88%] rounded-[28px] rounded-tl-md border px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-        )}
+        }
+      >
+        <div
+          className={`markdown-content text-sm break-words [&_p]:!m-0 [&_p]:!leading-[18px] [&_span]:!leading-[18px] ${
+            isUser ? "text-white" : "text-white/90"
+          }`}
         >
-          <div className="markdown-content text-sm text-white/90 break-words [&_p]:!m-0 [&_p]:!leading-[18px] [&_span]:!leading-[18px]">
           {item.type === "audio-status" ? (
             <div className="flex items-center gap-2 text-white/60">
               <Loader2 size={15} className="animate-spin" />
               <span>{item.text}</span>
             </div>
           ) : (
-            item.text && (isStart ? (
+            item.text &&
+            (isStart ? (
               <span className="italic text-white/60">{item.text}</span>
             ) : item.animate ? (
               <TypingText
@@ -97,7 +127,9 @@ function MessageContent({
           )}
 
           {images.length > 0 && (
-            <div className={"flex gap-2 flex-wrap" + (item.text ? " mt-3" : "")}>
+            <div
+              className={"flex gap-2 flex-wrap" + (item.text ? " mt-3" : "")}
+            >
               {visibleImages.map((image: string, imgIndex: number) => (
                 <button
                   key={imgIndex}
@@ -108,10 +140,23 @@ function MessageContent({
                     src={image}
                     alt="Sent"
                     className="w-full h-full object-cover"
-                    onError={(e) => console.error("[IMG ERROR]", e.nativeEvent, "src starts with:", image?.slice(0, 50))}
+                    onError={(e) =>
+                      console.error(
+                        "[IMG ERROR]",
+                        e.nativeEvent,
+                        "src starts with:",
+                        image?.slice(0, 50),
+                      )
+                    }
                   />
                   <div className="img-hover-overlay absolute inset-0 flex items-center justify-center bg-black/0 transition rounded-[28px]">
-                    <svg className="img-hover-icon w-5 h-5 text-white/0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="img-hover-icon w-5 h-5 text-white/0 transition"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                       <polyline points="15 3 21 3 21 9" />
                       <line x1="10" y1="14" x2="21" y2="3" />
@@ -124,7 +169,9 @@ function MessageContent({
                   onClick={() => setShowAllImages(true)}
                   className="w-20 h-20 rounded-[28px] overflow-hidden border border-white/10 bg-black/50 hover:bg-black/60 transition cursor-pointer relative flex items-center justify-center"
                 >
-                  <span className="text-white/80 text-lg font-medium">+{overflowCount}</span>
+                  <span className="text-white/80 text-lg font-medium">
+                    +{overflowCount}
+                  </span>
                 </button>
               )}
             </div>
@@ -137,7 +184,16 @@ function MessageContent({
                 className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/10 border border-white/10 hover:bg-white/15 hover:border-white/20 transition group"
               >
                 <div className="w-7 h-7 rounded-lg bg-[#8B4DFF]/20 flex items-center justify-center">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8B4DFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#8B4DFF"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                     <polyline points="14 2 14 8 20 8" />
                   </svg>
@@ -158,11 +214,27 @@ function MessageContent({
 
       {!isUser && !isStart && item.text && (
         <div className="flex flex-col items-center gap-1.5 shrink-0">
+          {item.demo && (
+            <span
+              className={`text-[8px] font-semibold tracking-wider px-1.5 py-0.5 rounded-md border ${
+                isDark
+                  ? "bg-amber-400/15 text-amber-300/80 border-amber-400/20"
+                  : "bg-amber-500/15 text-amber-700 border-amber-600/30"
+              }`}
+              title="Ответ сгенерирован локально, без обращения к AI"
+            >
+              DEMO
+            </span>
+          )}
           <button
             onClick={() => copyText(item.text)}
             className="opacity-0 group-hover:opacity-100 transition w-7 h-7 rounded-full flex items-center justify-center text-white/35 hover:text-white/80 hover:bg-white/10"
           >
-            {copiedText === item.text ? <Check size={14} /> : <Copy size={14} />}
+            {copiedText === item.text ? (
+              <Check size={14} />
+            ) : (
+              <Copy size={14} />
+            )}
           </button>
           {item.time && (
             <div className="text-[10px] text-white/25 whitespace-nowrap">

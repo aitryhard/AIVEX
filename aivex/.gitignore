@@ -3,6 +3,7 @@ node_modules/
 
 # python
 .venv
+.venv-whisper
 __pycache__
 
 # env
@@ -15,7 +16,9 @@ dist/
 release
 build
 backend/build/
+backend/build-whisper/
 backend/dist/
+backend/dist-whisper/
 backend/**/*.pkg
 backend/**/*.exe
 
@@ -25,6 +28,10 @@ backend/**/*.pkg
 
 # logs
 npm-debug.log*
+
+# playwright
+test-results/
+playwright-report/
 
 # vscode
 .vscode

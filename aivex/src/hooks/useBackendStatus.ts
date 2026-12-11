@@ -4,9 +4,16 @@ import type { BackendRestartInfo } from "../types";
 
 export function useBackendStatus() {
   const [backendOnline, setBackendOnline] = useState(false);
-  const [restartInfo, setRestartInfo] = useState<BackendRestartInfo | null>(null);
+  const [restartInfo, setRestartInfo] = useState<BackendRestartInfo | null>(
+    null,
+  );
 
   useEffect(() => {
+    if (!window.aivexWindow) {
+      setBackendOnline(false);
+      return;
+    }
+
     async function checkBackend() {
       try {
         const online = await checkBackendHealth();

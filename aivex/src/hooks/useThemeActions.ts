@@ -1,4 +1,4 @@
-import { useState, Dispatch, SetStateAction } from "react";
+import { Dispatch, SetStateAction } from "react";
 import { generateId } from "../utils/generateId";
 import { DEFAULT_UI_SETTINGS } from "../constants/defaultUiSettings";
 import type { UiSettings, ThemePreset } from "../types";

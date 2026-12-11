@@ -25,13 +25,15 @@ export function usePanelStyles(uiSettings: UiSettings) {
       } as CSSProperties,
 
       aiBubbleStyle: {
-        backgroundColor: `${uiSettings.aiColor}0d`,
-        borderColor: `${uiSettings.aiColor}18`,
+        backgroundColor: `${uiSettings.panelColor}e6`,
+        backgroundImage: `linear-gradient(${uiSettings.aiColor}1a, ${uiSettings.aiColor}1a)`,
+        borderColor: `${uiSettings.aiColor}30`,
       } as CSSProperties,
 
       userBubbleStyle: {
-        backgroundColor: `${uiSettings.userColor}22`,
-        borderColor: `${uiSettings.userColor}30`,
+        backgroundColor: `${uiSettings.panelColor}e6`,
+        backgroundImage: `linear-gradient(${uiSettings.userColor}55, ${uiSettings.userColor}55)`,
+        borderColor: `${uiSettings.userColor}66`,
       } as CSSProperties,
 
       panelAccentStyle: {

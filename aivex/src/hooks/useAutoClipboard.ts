@@ -37,7 +37,10 @@ export function useAutoClipboard({
           clipboardText.length > 0 &&
           clipboardText !== lastClipboard
         ) {
-          if (messageInputRef.current && !messageInputRef.current.value.trim()) {
+          if (
+            messageInputRef.current &&
+            !messageInputRef.current.value.trim()
+          ) {
             messageInputRef.current.value = clipboardText;
           }
           setLastClipboard(clipboardText);

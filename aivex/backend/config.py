@@ -1,12 +1,15 @@
 import os
 import sys
 import logging
+import shutil
+import tempfile
 import urllib.request
 import zipfile
-import shutil
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+APP_VERSION = "2.0.4"
 
 
 def resource_path(relative_path):
@@ -31,20 +34,9 @@ class LogWriter:
 
 
 def env_path():
-    env = None
     if hasattr(sys, "_MEIPASS"):
-        env = Path(sys.executable).parent / ".env"
-    else:
-        env = Path(__file__).parent / ".env"
-
-    if env.exists():
-        return env
-
-    fallback = env.with_suffix(".env.example")
-    if fallback.exists():
-        return fallback
-
-    return env
+        return Path(sys.executable).parent / ".env"
+    return Path(__file__).parent / ".env"
 
 
 FFMPEG_DIR = resource_path("ffmpeg")
@@ -53,9 +45,35 @@ FFMPEG_EXE = FFMPEG_DIR / "ffmpeg.exe"
 _FFMPEG_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 
 
+def _ffmpeg_from_imageio():
+    try:
+        import imageio_ffmpeg
+
+        exe = Path(imageio_ffmpeg.get_ffmpeg_exe())
+        if not exe.exists():
+            return False
+
+        # Whisper calls plain `ffmpeg`, while wheel binaries have versioned
+        # names. Copy it once to a stable directory and put that on PATH.
+        target_dir = Path(tempfile.gettempdir()) / "aivex-ffmpeg"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target = target_dir / "ffmpeg.exe"
+        if not target.exists() or target.stat().st_size != exe.stat().st_size:
+            shutil.copy2(exe, target)
+
+        os.environ["PATH"] = str(target_dir) + os.pathsep + os.environ.get("PATH", "")
+        return True
+    except Exception as exc:
+        logging.getLogger("aivex").exception("Could not prepare ffmpeg: %s", exc)
+    return False
+
+
 def ensure_ffmpeg():
     if FFMPEG_EXE.exists():
         os.environ["PATH"] = str(FFMPEG_DIR) + os.pathsep + os.environ.get("PATH", "")
+        return True
+
+    if _ffmpeg_from_imageio():
         return True
 
     print("FFmpeg not found, downloading...")
@@ -80,9 +98,9 @@ def ensure_ffmpeg():
     return False
 
 
-if not ensure_ffmpeg():
-    print("WARNING: FFmpeg not available, audio transcription will not work")
+# FFmpeg is downloaded lazily, only when audio transcription is actually used.
+# This keeps the first launch fast and offline-friendly.
 
 loaded = load_dotenv(env_path())
 if not loaded:
-    print("WARNING: .env file not found, using environment variables only")
+    print("INFO: .env not found, using environment variables and app config")

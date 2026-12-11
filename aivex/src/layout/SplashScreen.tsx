@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 
-function SplashScreen({ showSplash, splashMode }: { showSplash: boolean; splashMode: string }) {
+function SplashScreen({ showSplash }: { showSplash: boolean }) {
   return (
     <AnimatePresence>
       {showSplash && (
@@ -33,12 +33,6 @@ function SplashScreen({ showSplash, splashMode }: { showSplash: boolean; splashM
               >
                 Aivex
               </motion.div>
-
-              {splashMode === "update" && (
-                <div className="mt-3 text-sm text-white/45">
-                  Обновляюсь...
-                </div>
-              )}
             </div>
 
             <div className="flex gap-1.5 mt-5">
