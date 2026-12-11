@@ -25,10 +25,7 @@
       property="og:description"
       content="Небольшой AI-помощник, который живёт поверх окон. Свой ключ OpenRouter или демо-режим, история локально, Screen Peek и Whisper."
     />
-    <meta
-      property="og:url"
-      content="https://aitryhard.github.io/AIVEX/"
-    />
+    <meta property="og:url" content="https://aitryhard.github.io/AIVEX/" />
     <meta
       property="og:image"
       content="https://aitryhard.github.io/AIVEX/assets/og.png"
@@ -48,7 +45,6 @@
 
         <nav class="nav-links" aria-label="Основная навигация">
           <a href="#features">Возможности</a>
-          <a href="#modes">Режимы</a>
           <a href="#security">Безопасность</a>
           <a href="#download">Скачать</a>
         </nav>
@@ -75,7 +71,12 @@
     <main>
       <section class="hero" id="top">
         <div class="hero-grid" aria-hidden="true"></div>
-        <img class="hero-mark" src="assets/logo.png" alt="" aria-hidden="true" />
+        <img
+          class="hero-mark"
+          src="assets/logo.png"
+          alt=""
+          aria-hidden="true"
+        />
 
         <div class="container hero-inner">
           <div class="hero-copy">
@@ -106,56 +107,115 @@
             <div class="hero-halo" aria-hidden="true"></div>
 
             <div class="app-window" id="appWindow">
-              <div class="app-top">
+              <div class="app-titlebar">
+                <div class="titlebar-drag"></div>
+                <div class="titlebar-actions">
+                  <span class="tb-btn tb-min" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M5 12h14" />
+                    </svg>
+                  </span>
+                  <span class="tb-btn tb-close" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              <div class="app-header">
                 <div class="app-brand">
-                  <span class="app-mark"><img src="assets/logo.png" alt="" /></span>
-                  <span>Aivex</span>
+                  <span class="app-name">Aivex</span>
+                  <i class="app-status" title="Бэкенд подключён"></i>
                 </div>
-                <span class="app-chip">DEMO</span>
-                <div class="app-dots" aria-hidden="true">
-                  <i></i><i></i><i></i>
-                </div>
-              </div>
-
-              <div class="app-body">
-                <div class="app-msg app-user">
-                  <span>Объясни, что такое Tauri?</span>
-                  <small>14:32</small>
-                </div>
-
-                <div class="app-msg app-ai">
-                  <div class="app-ai-head">
-                    <span class="ai-dot"></span>
-                    Aivex
-                    <span class="app-badge">DEMO</span>
-                  </div>
-                  <p>
-                    Tauri — это оболочка для десктопных приложений. Внутри —
-                    системный WebView, снаружи — Rust.
-                  </p>
-                  <div class="app-code">
-                    <span class="code-dot"></span>
-                    <code>app_lib::run()</code>
-                  </div>
-                </div>
-
-                <div class="app-msg app-ai app-typing" aria-hidden="true">
-                  <span></span><span></span><span></span>
+                <div class="app-header-actions">
+                  <span class="app-profile" id="appProfile">Tutor</span>
+                  <span class="app-menu" aria-hidden="true" title="Меню">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <b></b>
+                  </span>
                 </div>
               </div>
 
-              <div class="app-input">
-                <span>Спросите Aivex</span>
-                <b>Отправить</b>
+              <div class="app-chat" id="appChat">
+                <div class="app-start" id="appStart">
+                  Напишите что-нибудь, чтобы начать
+                </div>
+                <div class="app-thread" id="appThread" aria-live="polite"></div>
+              </div>
+
+              <div class="app-composer">
+                <div class="app-composer-field">
+                  <div class="app-input-text">
+                    <span class="app-placeholder" id="appPlaceholder"
+                      >Спросите Aivex</span
+                    ><span class="app-typed" id="appTyped"></span
+                    ><span class="app-caret" id="appCaret" hidden></span>
+                  </div>
+                  <div class="app-composer-row">
+                    <div class="app-tools">
+                      <span class="app-tool" title="Прикрепить изображение">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M16 5h6" />
+                          <path d="M19 2v6" />
+                          <path
+                            d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.5"
+                          />
+                          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                          <circle cx="9" cy="9" r="2" />
+                        </svg>
+                      </span>
+                      <span class="app-tool" title="Screen Peek">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect width="20" height="14" x="2" y="3" rx="2" />
+                          <line x1="8" x2="16" y1="21" y2="21" />
+                          <line x1="12" x2="12" y1="17" y2="21" />
+                        </svg>
+                      </span>
+                    </div>
+                    <span class="app-send">Отправить</span>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div class="float-chip chip-a">локально</div>
-            <div class="float-chip chip-b">OpenRouter</div>
-            <div class="float-chip chip-c">Screen Peek</div>
           </div>
         </div>
-
       </section>
 
       <section class="section" id="features">
@@ -173,7 +233,13 @@
           <div class="feature-grid">
             <article class="feature-card reveal" style="--d: 0.02s">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
                   <path d="M3 7h9M3 12h15M3 17h6" stroke-linecap="round" />
                   <circle cx="18" cy="7" r="1.5" />
                   <circle cx="12" cy="17" r="1.5" />
@@ -181,118 +247,146 @@
               </div>
               <span class="feature-num">01</span>
               <h3>Потоковые ответы</h3>
-              <p>Текст появляется по мере генерации, а не после долгого ожидания.</p>
+              <p>
+                Текст появляется по мере генерации, а не после долгого ожидания.
+              </p>
             </article>
 
             <article class="feature-card reveal" style="--d: 0.06s">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
                   <circle cx="12" cy="12" r="8.5" />
                   <path d="M12 7v5l3 2" stroke-linecap="round" />
                 </svg>
               </div>
               <span class="feature-num">02</span>
               <h3>История чатов</h3>
-              <p>Диалоги сохраняются локально. Поиск, переключение и удаление — внутри приложения.</p>
+              <p>
+                Диалоги сохраняются локально. Поиск, переключение и удаление —
+                внутри приложения.
+              </p>
             </article>
 
             <article class="feature-card reveal" style="--d: 0.1s">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
                   <rect x="3" y="4.5" width="18" height="12" rx="2" />
                   <path d="M8 20h8M12 16.5V20" stroke-linecap="round" />
-                  <path d="m7 11 2.5-2.5L12 11l2.5-2.5L17 11" stroke-linecap="round" stroke-linejoin="round" />
+                  <path
+                    d="m7 11 2.5-2.5L12 11l2.5-2.5L17 11"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
                 </svg>
               </div>
               <span class="feature-num">03</span>
               <h3>Screen Peek</h3>
-              <p>Приложение скрывается на момент снимка, поэтому в кадр попадает именно ваш экран.</p>
+              <p>
+                Приложение скрывается на момент снимка, поэтому в кадр попадает
+                именно ваш экран.
+              </p>
             </article>
 
             <article class="feature-card reveal" style="--d: 0.02s">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
                   <circle cx="12" cy="12" r="8.5" />
-                  <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="12" cy="15" r="1" fill="currentColor" stroke="none" />
+                  <circle
+                    cx="9"
+                    cy="9"
+                    r="1"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                  <circle
+                    cx="15"
+                    cy="9"
+                    r="1"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                  <circle
+                    cx="12"
+                    cy="15"
+                    r="1"
+                    fill="currentColor"
+                    stroke="none"
+                  />
                 </svg>
               </div>
               <span class="feature-num">04</span>
               <h3>Темы и цвета</h3>
-              <p>Восемь пресетов и редактор панели, сообщений и акцентов. Всё под ваш рабочий стол.</p>
+              <p>
+                Восемь пресетов и редактор панели, сообщений и акцентов. Всё под
+                ваш рабочий стол.
+              </p>
             </article>
 
             <article class="feature-card reveal" style="--d: 0.06s">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
                   <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
-                  <path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 14h.01M9 14h.01M12 14h.01M15 14h.01M18 14h.01" stroke-linecap="round" />
+                  <path
+                    d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 14h.01M9 14h.01M12 14h.01M15 14h.01M18 14h.01"
+                    stroke-linecap="round"
+                  />
                 </svg>
               </div>
               <span class="feature-num">05</span>
               <h3>Трей и хоткеи</h3>
-              <p>Ctrl+Shift+A для Screen Peek, Ctrl+Shift+Space — показать или скрыть окно.</p>
+              <p>
+                Ctrl+Shift+A для Screen Peek, Ctrl+Shift+Space — показать или
+                скрыть окно.
+              </p>
             </article>
 
             <article class="feature-card reveal" style="--d: 0.1s">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
                   <rect x="9" y="2.5" width="6" height="11" rx="3" />
-                  <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" stroke-linecap="round" />
+                  <path
+                    d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"
+                    stroke-linecap="round"
+                  />
                 </svg>
               </div>
               <span class="feature-num">06</span>
               <h3>Whisper</h3>
-              <p>Локальное распознавание системного звука в отдельной сборке. Без облачных сервисов.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="modes">
-        <div class="container">
-          <div class="section-head">
-            <div>
-              <h2 class="reveal">Демо или<br />свой ключ.</h2>
-            </div>
-            <p class="section-lead reveal">
-              Можно открыть и посмотреть интерфейс без регистрации. А можно
-              подключить OpenRouter и работать с настоящей моделью.
-            </p>
-          </div>
-
-          <div class="mode-switch reveal" role="tablist" aria-label="Режим работы">
-            <button class="mode-btn is-active" data-mode="demo" role="tab" aria-selected="true">Демо</button>
-            <button class="mode-btn" data-mode="live" role="tab" aria-selected="false">Live</button>
-          </div>
-
-          <div class="mode-panel reveal" id="modePanel">
-            <div class="console" aria-hidden="true">
-              <div class="console-top">
-                <span>aivex.local</span>
-                <span class="console-dots"><i></i><i></i><i></i></span>
-              </div>
-              <div class="console-line"><span>mode</span><b id="modeValue">demo</b></div>
-              <div class="console-line"><span>key</span><b id="modeKey">—</b></div>
-              <div class="console-line"><span>model</span><b id="modeModel">demo/local</b></div>
-              <div class="console-line"><span>history</span><b>local</b></div>
-              <div class="console-line"><span>telemetry</span><b>off</b></div>
-              <div class="console-cursor"></div>
-            </div>
-
-            <div class="mode-copy">
-              <h3 id="modeTitle">Демо</h3>
-              <p id="modeText">
-                Без ключей и интернета. Ответы собираются локально — можно
-                посмотреть темы, профили, историю и общий вид приложения.
+              <p>
+                Локальное распознавание системного звука в отдельной сборке. Без
+                облачных сервисов.
               </p>
-              <ul id="modeList">
-                <li>Не нужен аккаунт</li>
-                <li>Работает офлайн</li>
-                <li>Подходит, чтобы просто посмотреть</li>
-              </ul>
-            </div>
+            </article>
           </div>
         </div>
       </section>
@@ -312,7 +406,8 @@
           <div class="security-grid">
             <div class="security-flow reveal">
               <div class="flow-node">
-                <small>UI</small><strong>Aivex</strong><span>Tauri / React</span>
+                <small>UI</small><strong>Aivex</strong
+                ><span>Tauri / React</span>
               </div>
               <div class="flow-link"><span>local token</span></div>
               <div class="flow-node">
@@ -320,37 +415,68 @@
               </div>
               <div class="flow-link"><span>your key</span></div>
               <div class="flow-node">
-                <small>AI</small><strong>OpenRouter</strong><span>только запросы</span>
+                <small>AI</small><strong>OpenRouter</strong
+                ><span>только запросы</span>
               </div>
             </div>
 
             <ul class="security-list reveal">
               <li>
                 <span class="lock-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    aria-hidden="true"
+                  >
                     <rect x="5" y="10" width="14" height="10" rx="2" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke-linecap="round" />
                   </svg>
                 </span>
-                <div><strong>Ключ через Windows DPAPI</strong><p>Он не лежит в открытом виде в конфиге.</p></div>
+                <div>
+                  <strong>Ключ через Windows DPAPI</strong>
+                  <p>Он не лежит в открытом виде в конфиге.</p>
+                </div>
               </li>
               <li>
                 <span class="lock-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    aria-hidden="true"
+                  >
                     <circle cx="12" cy="12" r="3" />
-                    <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke-linecap="round" />
+                    <path
+                      d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
+                      stroke-linecap="round"
+                    />
                   </svg>
                 </span>
-                <div><strong>Локальный бэкенд</strong><p>Слушает только 127.0.0.1 и требует токен запуска.</p></div>
+                <div>
+                  <strong>Локальный бэкенд</strong>
+                  <p>Слушает только 127.0.0.1 и требует токен запуска.</p>
+                </div>
               </li>
               <li>
                 <span class="lock-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    aria-hidden="true"
+                  >
                     <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
                     <path d="M8 4v16" stroke-linecap="round" opacity=".35" />
                   </svg>
                 </span>
-                <div><strong>Без телеметрии</strong><p>Никаких счётчиков и отправки истории на сервер.</p></div>
+                <div>
+                  <strong>Без телеметрии</strong>
+                  <p>Никаких счётчиков и отправки истории на сервер.</p>
+                </div>
               </li>
             </ul>
           </div>
@@ -376,28 +502,44 @@
                 <span class="size" data-size="lite">~17 МБ</span>
               </div>
               <h3>Чат и экран</h3>
-              <p>Основное приложение: чат, профили, темы, история, Screen Peek, трей и хоткеи.</p>
+              <p>
+                Основное приложение: чат, профили, темы, история, Screen Peek,
+                трей и хоткеи.
+              </p>
               <ul class="check-list">
                 <li>Демо-режим без ключей</li>
                 <li>OpenRouter по вашему ключу</li>
                 <li>Windows 10/11</li>
               </ul>
-              <a class="btn btn-block btn-light" href="https://github.com/aitryhard/AIVEX/releases/latest" data-download="lite">Скачать Lite</a>
+              <a
+                class="btn btn-block btn-light"
+                href="https://github.com/aitryhard/AIVEX/releases/latest"
+                data-download="lite"
+                >Скачать Lite</a
+              >
             </article>
 
-            <article class="download-card reveal" style="--d: .06s">
+            <article class="download-card reveal" style="--d: 0.06s">
               <div class="download-head">
                 <span class="tag">Whisper</span>
                 <span class="size" data-size="whisper">~240 МБ</span>
               </div>
               <h3>С распознаванием речи</h3>
-              <p>Всё из Lite плюс локальный Whisper для расшифровки системного звука.</p>
+              <p>
+                Всё из Lite плюс локальный Whisper для расшифровки системного
+                звука.
+              </p>
               <ul class="check-list">
                 <li>Модель base ~140 МБ при первом запуске</li>
                 <li>Без облачных сервисов</li>
                 <li>Больше установщик</li>
               </ul>
-              <a class="btn btn-block btn-ghost" href="https://github.com/aitryhard/AIVEX/releases/latest" data-download="whisper">Скачать Whisper</a>
+              <a
+                class="btn btn-block btn-ghost"
+                href="https://github.com/aitryhard/AIVEX/releases/latest"
+                data-download="whisper"
+                >Скачать Whisper</a
+              >
             </article>
           </div>
 
@@ -405,7 +547,12 @@
             Версия <span id="releaseVersion">2.0.3</span> · SHA256 лежит рядом с
             установщиком · установщик пока не подписан, SmartScreen может
             спросить подтверждение.
-            <a href="https://github.com/aitryhard/AIVEX/releases" target="_blank" rel="noreferrer">Все релизы →</a>
+            <a
+              href="https://github.com/aitryhard/AIVEX/releases"
+              target="_blank"
+              rel="noreferrer"
+              >Все релизы →</a
+            >
           </p>
         </div>
       </section>
@@ -424,19 +571,31 @@
           <div class="faq reveal">
             <details>
               <summary>Нужен ли ключ?</summary>
-              <p>Для демо — нет. Для настоящих ответов — ключ OpenRouter, его можно вставить в Настройках → AI.</p>
+              <p>
+                Для демо — нет. Для настоящих ответов — ключ OpenRouter, его
+                можно вставить в Настройках → AI.
+              </p>
             </details>
             <details>
               <summary>Куда уходит история?</summary>
-              <p>В localStorage на вашем компьютере. Приложение не синхронизирует её с сервером.</p>
+              <p>
+                В localStorage на вашем компьютере. Приложение не синхронизирует
+                её с сервером.
+              </p>
             </details>
             <details>
               <summary>Почему Whisper-сборка такая большая?</summary>
-              <p>Внутри torch, ffmpeg и компоненты Whisper. Поэтому она вынесена в отдельный установщик.</p>
+              <p>
+                Внутри torch, ffmpeg и компоненты Whisper. Поэтому она вынесена
+                в отдельный установщик.
+              </p>
             </details>
             <details>
               <summary>Можно собрать самому?</summary>
-              <p>Да. Инструкция для Tauri, React и FastAPI лежит в README репозитория.</p>
+              <p>
+                Да. Инструкция для Tauri, React и FastAPI лежит в README
+                репозитория.
+              </p>
             </details>
             <details>
               <summary>Это open source?</summary>
@@ -459,16 +618,46 @@
 
         <div class="footer-col">
           <h4>Проект</h4>
-          <a href="https://github.com/aitryhard/AIVEX" target="_blank" rel="noreferrer">GitHub</a>
-          <a href="https://github.com/aitryhard/AIVEX/releases" target="_blank" rel="noreferrer">Релизы</a>
-          <a href="https://github.com/aitryhard/AIVEX/issues" target="_blank" rel="noreferrer">Issues</a>
+          <a
+            href="https://github.com/aitryhard/AIVEX"
+            target="_blank"
+            rel="noreferrer"
+            >GitHub</a
+          >
+          <a
+            href="https://github.com/aitryhard/AIVEX/releases"
+            target="_blank"
+            rel="noreferrer"
+            >Релизы</a
+          >
+          <a
+            href="https://github.com/aitryhard/AIVEX/issues"
+            target="_blank"
+            rel="noreferrer"
+            >Issues</a
+          >
         </div>
 
         <div class="footer-col">
           <h4>Документы</h4>
-          <a href="https://github.com/aitryhard/AIVEX/blob/main/README.md" target="_blank" rel="noreferrer">README</a>
-          <a href="https://github.com/aitryhard/AIVEX/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
-          <a href="https://github.com/aitryhard/AIVEX/blob/main/server/README.md" target="_blank" rel="noreferrer">Cloud module</a>
+          <a
+            href="https://github.com/aitryhard/AIVEX/blob/main/README.md"
+            target="_blank"
+            rel="noreferrer"
+            >README</a
+          >
+          <a
+            href="https://github.com/aitryhard/AIVEX/blob/main/LICENSE"
+            target="_blank"
+            rel="noreferrer"
+            >MIT License</a
+          >
+          <a
+            href="https://github.com/aitryhard/AIVEX/blob/main/server/README.md"
+            target="_blank"
+            rel="noreferrer"
+            >Cloud module</a
+          >
         </div>
       </div>
 
